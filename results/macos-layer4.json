@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-03",
+  "platform": "macOS 27.2.1 arm64",
+  "layers": 4,
+  "storage": "physical archive",
+  "input_bytes": 1,
+  "payload_bytes": 7036289684,
+  "archive_bytes": 7036289803,
+  "archive_sha256": "296feaa4fc14aa5720714126e995332c627b342026d26549c19769f9279e1504",
+  "encode_seconds": 3.55,
+  "tests": [
+    {
+      "extractor": "7-Zip 25.01 CLI",
+      "one_extraction": true,
+      "output_bytes": 1,
+      "output_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+      "byte_comparison": "passed",
+      "elapsed_seconds": 48.55
+    },
+    {
+      "extractor": "MacZip 2.4 GUI",
+      "one_extraction": true,
+      "output_bytes": 1,
+      "output_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+      "byte_comparison": "passed"
+    }
+  ]
+}

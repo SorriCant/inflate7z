@@ -1,0 +1,7 @@
+inflate7z
+
+This project uses the one-literal wide dynamic Huffman block design described
+in Henglie/Evihcra, especially contribution #3, and implements it in a
+seekable multi-coder 7z archive writer. Evihcra is licensed under Apache-2.0.
+https://github.com/Henglie/Evihcra/pull/3
+The 7z container and DEFLATE bitstream follow their published specifications.

@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.16)
+project(inflate7z VERSION 1.0.0 LANGUAGES CXX)
+
+find_package(ZLIB REQUIRED)
+add_executable(inflate7z src/main.cpp)
+target_compile_features(inflate7z PRIVATE cxx_std_17)
+target_link_libraries(inflate7z PRIVATE ZLIB::ZLIB)
+install(TARGETS inflate7z RUNTIME DESTINATION bin)
+
+option(INFLATE7Z_FUSE "Build the Linux read-only validation mount" OFF)
+if(INFLATE7Z_FUSE)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(FUSE3 REQUIRED IMPORTED_TARGET fuse3)
+    add_executable(inflate7z-mount src/mount.cpp)
+    target_compile_features(inflate7z-mount PRIVATE cxx_std_17)
+    target_compile_definitions(inflate7z-mount PRIVATE _FILE_OFFSET_BITS=64)
+    target_link_libraries(inflate7z-mount PRIVATE PkgConfig::FUSE3 ZLIB::ZLIB)
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME cli-roundtrip COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cli.py"
+        "$<TARGET_FILE:inflate7z>" "${CMAKE_CURRENT_SOURCE_DIR}/examples")
+endif()

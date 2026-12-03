@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-03",
+  "tests": [
+    {
+      "archive": "A-layer1.7z",
+      "extractor": "7-Zip 25.01",
+      "environment": "macOS arm64",
+      "interface": "CLI",
+      "output_bytes": 1,
+      "output_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+      "byte_comparison": "passed"
+    },
+    {
+      "archive": "A-layer2.7z",
+      "extractor": "7-Zip 25.01",
+      "environment": "macOS arm64",
+      "interface": "CLI",
+      "output_bytes": 1,
+      "output_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+      "byte_comparison": "passed"
+    },
+    {
+      "archive": "A-layer3.7z",
+      "extractor": "7-Zip 25.01",
+      "environment": "macOS arm64",
+      "interface": "CLI",
+      "output_bytes": 1,
+      "output_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+      "byte_comparison": "passed"
+    },
+    {
+      "archive": "hello-layer2.7z",
+      "extractor": "7-Zip 25.01",
+      "environment": "macOS arm64",
+      "interface": "CLI",
+      "output_bytes": 215,
+      "output_sha256": "c94ac18b8c6c5923794b2010d1a7e0f4424490d4d18ea2073dcd58d2c445a9be",
+      "byte_comparison": "passed"
+    },
+    {
+      "archive": "A-layer3.7z",
+      "extractor": "MacZip 2.4",
+      "environment": "macOS arm64",
+      "interface": "GUI",
+      "output_bytes": 1,
+      "output_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+      "byte_comparison": "passed"
+    },
+    {
+      "archive": "A-layer3.7z",
+      "extractor": "Bandizip 7.47.0.1",
+      "environment": "Windows x64 build under CrossOver",
+      "interface": "CLI arguments to GUI application",
+      "output_bytes": 1,
+      "output_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+      "byte_comparison": "passed"
+    },
+    {
+      "archive": "A-layer3.7z",
+      "extractor": "WinRAR 7.23",
+      "environment": "Windows x64 build under CrossOver",
+      "interface": "CLI arguments to GUI application",
+      "output_bytes": 1,
+      "output_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+      "byte_comparison": "passed"
+    },
+    {
+      "archive": "hello-layer2.7z",
+      "extractor": "MacZip 2.4",
+      "environment": "macOS arm64",
+      "interface": "GUI",
+      "output_bytes": 215,
+      "output_sha256": "c94ac18b8c6c5923794b2010d1a7e0f4424490d4d18ea2073dcd58d2c445a9be",
+      "byte_comparison": "passed"
+    }
+  ]
+}
