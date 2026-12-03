@@ -9,8 +9,9 @@
 | 三层 A.txt | macOS，MacZip 2.4 GUI | 单次解压得到 1 B，内容为 A |
 | 三层 A.txt | Windows x64 版 WinRAR 7.23、Bandizip 7.47.0.1，在 CrossOver 中运行 | 两款软件均单次解压并通过原文比对 |
 | 四层 A.txt，7,036,289,803 B | macOS 27.2.1 arm64，7-Zip 25.01 CLI、MacZip 2.4 GUI | 两款软件均从实体归档还原同名、同哈希文件。生成用时 3.55 秒，7-Zip 提取用时 48.55 秒 |
+| 五层 A.txt，2,037,005,863,649 B | Linux x86_64，7-Zip 23.01 CLI，只读 FUSE | 单次提取通过，归档读取覆盖 100%，还原为 1 B；实际用时 13,684.32 秒 |
 
-[小样本逐项记录](examples.json) · [Mac 四层数据及归档 SHA-256](macos-layer4.json) · [随附原始资料](../examples/manifest.json)
+[小样本逐项记录](examples.json) · [Mac 四层数据及归档 SHA-256](macos-layer4.json) · [Linux 五层完整覆盖和清理记录](linux-layer5.json) · [随附原始资料](../examples/manifest.json)
 
 ## 复现四层
 

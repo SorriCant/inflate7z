@@ -2,7 +2,7 @@
 
 一个文件可以编码成比原文大很多的标准 7z 归档。inflate7z 把每个原始字节写成独立的 DEFLATE 动态哈夫曼块，再按指定层数编码上一层的数据。解压器按归档声明的编码链执行一次提取，即可还原原文件名和内容。
 
-例如，仓库里的 [A.txt](examples/A.txt) 只有一个字节 `0x41`。[三层样包](examples/A-layer3.7z) 有 **24,305,081 字节**。7-Zip、MacZip、WinRAR 和 Bandizip 均实测还原出相同的 `A.txt`。四层用例及具体测试环境见[测试结果](results/README.md)。
+例如，仓库里的 [A.txt](examples/A.txt) 只有一个字节 `0x41`。[三层样包](examples/A-layer3.7z) 有 **24,305,081 字节**。7-Zip、MacZip、WinRAR 和 Bandizip 均实测还原出相同的 `A.txt`。Mac 四层实体包与 Linux 五层虚拟包也已通过完整解压。具体测试环境见[测试结果](results/README.md)。
 
 ## 下载和试用
 
