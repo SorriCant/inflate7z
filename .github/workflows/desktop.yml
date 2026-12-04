@@ -38,8 +38,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) {throw "Installed backend verification failed"}
           $p = Start-Process "$dir/unins000.exe" -Wait -PassThru -ArgumentList "/VERYSILENT /NORESTART"
           if ($p.ExitCode -ne 0 -or (Test-Path "$dir/Inflate7z.exe")) {throw "Uninstall failed"}
+      - name: Wrap installer and verify extraction
+        run: python packaging/reverse_delivery.py build/Release/inflate7z-cli.exe deps/engine/7z.exe (Get-ChildItem dist/*.exe).FullName delivery
       - uses: actions/upload-artifact@v4
-        with: {name: windows-x64-installer, path: dist/*.exe}
+        with: {name: windows-x64-reverse, path: delivery/*.exe.7z}
   linux:
     runs-on: ubuntu-24.04
     container: debian:12
@@ -59,8 +61,10 @@ jobs:
           build/desktop-check /usr/lib/inflate7z/engine/7zz /usr/bin/inflate7z /tmp/archive-jobs
           dpkg -r inflate7z
           test ! -f /usr/lib/inflate7z/Inflate7z
+      - name: Wrap installer and verify extraction
+        run: python3 packaging/reverse_delivery.py build/inflate7z deps/engine/7zz dist/*.deb delivery
       - uses: actions/upload-artifact@v4
-        with: {name: linux-amd64-installer, path: dist/*.deb}
+        with: {name: linux-amd64-reverse, path: delivery/*.deb.7z}
   macos:
     runs-on: macos-15
     timeout-minutes: 60
@@ -82,5 +86,7 @@ jobs:
           "$app/MacOS/Inflate7z" --verify-ui "$RUNNER_TEMP/visible" "$PWD/examples/A-layer3.7z"
           grep -qx visible "$RUNNER_TEMP/visible"
           build/desktop-check "$app/Helpers/7zz" "$app/Helpers/inflate7z" "$RUNNER_TEMP/archive-jobs"
+      - name: Wrap installer and verify extraction
+        run: python3 packaging/reverse_delivery.py build/inflate7z deps/engine/7zz dist/*.dmg delivery
       - uses: actions/upload-artifact@v4
-        with: {name: macos-arm64-installer, path: dist/*.dmg}
+        with: {name: macos-arm64-reverse, path: delivery/*.dmg.7z}
