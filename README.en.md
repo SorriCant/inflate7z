@@ -2,6 +2,26 @@
 
 [简体中文](README.md) · English
 
+## Desktop 1.1.0
+
+Browse an archive, extract selected entries, create an ordinary archive, or choose how many reverse DEFLATE layers to apply to one file. The desktop app ships with a local 7-Zip 26.06 engine. The interface is in Simplified Chinese.
+
+| Platform | Installer | Installation |
+|---|---|---|
+| macOS 13+, Apple Silicon | [Download DMG](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-macOS-arm64.dmg) | Open the disk image and drag Inflate7z into Applications. This build is ad hoc signed and has not been notarized. |
+| Windows x64 | [Download installer](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-windows-x64-setup.exe) | Run the per-user installer. Uninstall through Installed apps. This build has no Authenticode signature. |
+| Debian 12 / Ubuntu 24.04, amd64 | [Download DEB](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/inflate7z_1.1.0_amd64.deb) | Run `sudo apt install ./inflate7z_1.1.0_amd64.deb` and launch from the applications menu. The app uses the system wxGTK 3.2 libraries. |
+
+- **Create** (`新建`) accepts files and folders. Choose ZIP, 7z or tar.gz, set the compression level and select the output directory.
+- **Reverse compression** (`反向压缩 (.7z)`) takes one file and a layer count from 1 to 7. The dialog recalculates the exact archive size, ratio and available disk space when the input or layer count changes. The Create button is disabled if the result exceeds the format limit or available space.
+- **Open** (`打开`) or drop an archive to browse its directories. Extract selected entries (`提取所选`), extract everything (`全部解压`), or test integrity (`测试`). Extraction creates a new folder inside the selected directory. The app handles regular files and directories in ZIP, 7z, RAR, TAR, gzip and tar.gz archives. Long operations can be cancelled.
+
+[Installer verification](results/desktop-1.1.0.md)
+
+![Browsing a ZIP archive on macOS](docs/archive-browser-macos.png)
+
+## Reverse encoding
+
 inflate7z makes a file larger by encoding it into a standard 7z archive. Each input byte becomes a separate dynamic Huffman block in a DEFLATE stream. Each additional layer encodes the previous stream in the same way. A compatible extractor follows the chain in a single extraction and restores the original filename and contents.
 
 The [one-byte input](examples/A.txt) contains just the ASCII letter `A` (`0x41`). Its [three-layer archive](examples/A-layer3.7z) occupies **24,305,081 bytes**. 7-Zip, MacZip, WinRAR and Bandizip each recovered that byte. On macOS, 7-Zip and MacZip also extracted a four-layer archive written to disk. On Linux, 7-Zip 23.01 read all **2,037,005,863,649 bytes** of a five-layer archive generated on demand through a read-only FUSE mount. Extraction took **3 h 48 min 4.32 s** and recovered the original byte. [Compatibility results](results/README.md) · [Five-layer measurements](results/linux-layer5.json)
@@ -24,7 +44,7 @@ cmp examples/A.txt extracted/A.txt
 
 ## Build and use
 
-On macOS and Linux, the CLI requires a C++17 compiler, CMake and the zlib development files. The tests also require Python 3. On macOS, Xcode Command Line Tools provide the compiler and zlib.
+The CLI requires a C++17 compiler and CMake. The tests also require Python 3. To build the GUI, enable `-DINFLATE7Z_DESKTOP=ON` and supply wxWidgets 3.2. The [desktop build workflow](.github/workflows/desktop.yml) includes the build, packaging and installation checks for all three platforms.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -37,7 +57,7 @@ build/inflate7z pack examples/A.txt 3 my-sample.7z
 
 `estimate` calculates the exact output size from the input length, filename and layer count. `payload_bytes` counts the outermost DEFLATE stream. `archive_bytes` includes the 7z headers.
 
-`pack` takes one regular file and stores its basename. An empty input produces an empty-file entry. The encoder writes in chunks to a temporary file on the destination volume and publishes the finished archive at a new path. Ctrl-C cancels the operation and cleans up the temporary file on exit. The destination filesystem must support hard links, as APFS and ext4 do.
+`pack` takes one regular file and stores its basename. An empty input produces an empty-file entry. The encoder writes in chunks to a temporary file on the destination volume and publishes the finished archive at a new path. Ctrl-C cancels the operation and cleans up the temporary file on exit. On macOS and Linux, the CLI destination filesystem must support hard links, as APFS and ext4 do. Windows publishes the completed file with a same-volume move.
 
 ## How many layers fit?
 

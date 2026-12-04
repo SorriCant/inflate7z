@@ -2,6 +2,26 @@
 
 简体中文 · [English](README.en.md)
 
+## 桌面版 1.1.0
+
+Inflate7z 可以浏览归档、提取选中项目、创建普通压缩包，或把单个文件反向编码成指定层数的 7z。桌面版随附 7-Zip 26.06 引擎，文件在本机处理。
+
+| 平台 | 安装包 | 使用方式 |
+|---|---|---|
+| macOS 13+，Apple Silicon | [下载 DMG](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-macOS-arm64.dmg) | 打开镜像，把 Inflate7z 拖到「应用程序」。应用采用本地签名，未经过 Apple 公证。 |
+| Windows x64 | [下载安装程序](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-windows-x64-setup.exe) | 运行安装程序，之后可在「已安装的应用」中卸载。该版采用每用户安装，未使用 Authenticode 签名。 |
+| Debian 12 / Ubuntu 24.04，amd64 | [下载 DEB](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/inflate7z_1.1.0_amd64.deb) | 运行 `sudo apt install ./inflate7z_1.1.0_amd64.deb`，从应用菜单启动。Linux 版使用系统 wxGTK 3.2。 |
+
+- **普通压缩**：点「新建」，添加文件或文件夹，选择 ZIP、7z 或 tar.gz，再选择压缩级别及输出目录。
+- **反向压缩**：在同一对话框选择「反向压缩 (.7z)」，添加一个文件并选择 1～7 层。对话框显示精确归档字节数、倍率和磁盘可用空间。空间不足或层数超出格式上限时无法开始。
+- **解压和测试**：拖入归档或点「打开」。双击文件夹逐级浏览，再用「提取所选」「全部解压」或「测试」。提取时在所选位置新建文件夹。支持 ZIP、7z、RAR、TAR、gzip 和 tar.gz 的普通文件及目录。耗时操作可取消。
+
+[安装包验收记录](results/desktop-1.1.0.md)
+
+![macOS 上浏览 ZIP 文件](docs/archive-browser-macos.png)
+
+## 反向编码原理
+
 一个文件可以编码成比原文大很多的标准 7z 归档。inflate7z 把每个原始字节写成独立的 DEFLATE 动态哈夫曼块，再按指定层数编码上一层的数据。解压器按归档声明的编码链执行一次提取，即可还原原文件名和内容。
 
 例如，仓库里的 [A.txt](examples/A.txt) 只有一个字节 `0x41`。[三层样包](examples/A-layer3.7z) 有 **24,305,081 字节**。7-Zip、MacZip、WinRAR 和 Bandizip 均实测还原出相同的 `A.txt`。Mac 四层实体包与 Linux 五层虚拟包也已通过完整解压。五层测试中，7-Zip 23.01 在 3 小时 48 分 4.32 秒内读取了全部 2,037,005,863,649 字节，还原内容与原文逐字节一致。具体测试环境见[测试结果](results/README.md)。
@@ -24,7 +44,7 @@ cmp examples/A.txt extracted/A.txt
 
 ## 编译与使用
 
-macOS 和 Linux 版本需要 C++17 编译器、CMake 和 zlib 开发文件。运行测试还需 Python 3。macOS 可以使用 Xcode Command Line Tools 自带的编译器和 zlib。
+命令行版使用 C++17 和 CMake，运行测试需要 Python 3。构建桌面版时开启 `-DINFLATE7Z_DESKTOP=ON`，并提供 wxWidgets 3.2。三平台的完整构建、打包及安装验证命令见[桌面构建工作流](.github/workflows/desktop.yml)。
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -35,7 +55,7 @@ build/inflate7z estimate examples/A.txt 3
 build/inflate7z pack examples/A.txt 3 my-sample.7z
 ```
 
-`estimate` 根据原始文件长度、文件名和层数精确计算最终字节数。输出中的 `payload_bytes` 为最外层 DEFLATE 字节数，`archive_bytes` 还包括 7z 头部。`pack` 接受一个普通文件，保留其基本文件名。空文件使用 7z 的空文件条目。工具按块写入，在目标卷上完成后发布成品；目标路径须尚未被占用。按 Ctrl-C 取消，临时文件会随正常退出清理。输出目录需要支持硬链接，例如 APFS 或 ext4。
+`estimate` 根据原始文件长度、文件名和层数精确计算最终字节数。输出中的 `payload_bytes` 为最外层 DEFLATE 字节数，`archive_bytes` 还包括 7z 头部。`pack` 接受一个普通文件，保留其基本文件名。空文件使用 7z 的空文件条目。工具按块写入，在目标卷上完成后发布成品；目标路径须尚未被占用。按 Ctrl-C 取消，临时文件会随正常退出清理。macOS/Linux 命令行编码器的输出目录需要支持硬链接，例如 APFS 或 ext4。Windows 使用同卷移动发布输出。
 
 ## 最大放大层数
 
