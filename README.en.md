@@ -34,8 +34,7 @@ Inflate7z represents each input byte with a separate DEFLATE block. The block co
 
 **Seven layers is the theoretical limit for this encoding. Five layers have been decoded end to end.** Starting with a single byte, the eighth layer would need about 49.42 EB, beyond the roughly 18.45 EB that a 64-bit 7z size field can represent. Larger inputs reach the limit sooner. Available disk space also limits the archives you can create.
 
-<details>
-<summary>Exact size calculation and 7z header fields</summary>
+### Exact size calculation and 7z header fields
 
 Let `S₀` be the nonempty input size in bytes. Each layer rounds up once, at the end of its DEFLATE stream. The 7z headers are added after the final layer.
 
@@ -46,8 +45,6 @@ Sₙ₊₁ = ceil(2316 × Sₙ / 8) = ceil(579 × Sₙ / 2)
 Starting from one byte, the payload is 7,036,289,684 bytes at layer four and 2,037,005,863,518 at layer five. At layer seven it would be 170,721,970,672,909,460 bytes. At layer eight it would reach 49,424,010,509,807,288,670 bytes.
 
 Because two blocks occupy exactly 579 bytes, the encoder can map an output range back to the input bytes it needs. One 7z Folder chains DEFLATE coders with method ID `04 01 08`. Its header records the intermediate stream sizes and the original data’s CRC32. A regular-file attribute lets MacZip identify the extracted entry. A given basename, file contents and layer count produce a byte-identical archive. 7-Zip 25.01 also enforces a parser limit of 64 coders per Folder. [7z size fields](https://github.com/ip7z/7zip/blob/25.01/DOC/7zFormat.txt#L209-L218) · [7-Zip parser limit](https://github.com/ip7z/7zip/blob/25.01/CPP/7zip/Archive/7z/7zIn.cpp#L66-L67)
-
-</details>
 
 ## Test archives
 
@@ -66,8 +63,7 @@ On macOS, open multilayer samples with MacZip. Apple Archive Utility failed to e
 
 ## Build and use
 
-<details>
-<summary>Build the CLI and verify a sample</summary>
+### Build the CLI and verify a sample
 
 The CLI requires a C++17 compiler and CMake. The tests also require Python 3. To build the GUI, enable `-DINFLATE7Z_DESKTOP=ON` and supply wxWidgets 3.2. The [desktop build workflow](.github/workflows/desktop.yml) includes the build, packaging and installation checks for all three platforms.
 
@@ -85,8 +81,6 @@ cmp examples/A.txt extracted/A.txt
 `estimate` calculates the exact output size from the input length, filename and layer count. `payload_bytes` counts the outermost DEFLATE stream. `archive_bytes` includes the 7z headers.
 
 `pack` takes one regular file and stores its basename. An empty input produces an empty-file entry. The encoder writes in chunks to a temporary file on the destination volume and publishes the finished archive at a new path. Ctrl-C cancels the operation and cleans up the temporary file on exit. On macOS and Linux, the CLI destination filesystem must support hard links, as APFS and ext4 do. Windows publishes the completed file with a same-volume move.
-
-</details>
 
 ## License and credits
 
