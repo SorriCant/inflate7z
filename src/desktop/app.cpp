@@ -125,6 +125,8 @@ class CreateDialog : public wxDialog {
                    pathOf(name->GetValue()) ||
                name->GetValue() == "." || name->GetValue() == "..")
         info = wxS("请输入文件名。");
+      else if (!name->GetValue().Lower().EndsWith(ui(extensions[mode])))
+        info = wxS("文件名应以 ") + ui(extensions[mode]) + wxS(" 结尾。");
       else if (fs::exists(dest))
         info = wxS("此文件名已存在，请更换名称。");
       else if (mode == 3) {
@@ -558,11 +560,13 @@ public:
     frame = new Frame;
     frame->Show();
     SetTopWindow(frame);
-    if (argc == 3 && wxString(argv[1]) == "--verify-ui") {
+    if (argc == 4 && wxString(argv[1]) == "--verify-ui") {
       auto marker = pathOf(argv[2]);
-      CallAfter([this, marker] {
+      auto sample = fs::absolute(pathOf(argv[3]));
+      CallAfter([this, marker, sample] {
+        bool ok = frame->open(sample) && frame->IsShown() && frame->visibleCount() > 0;
         std::ofstream out(marker);
-        out << (frame->IsShown() ? "visible" : "hidden");
+        out << (ok ? "visible" : "failed");
         out.close();
         frame->Close();
       });

@@ -18,7 +18,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -A x64 -DINFLATE7Z_DESKTOP=ON "-DWX_SOURCE_DIR=$PWD/deps/wxWidgets-3.2.8" -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_POLICY_VERSION_MINIMUM=3.5
       - name: Build
-        run: cmake --build build --config Release --target Inflate7z inflate7z desktop-check --parallel 4
+        run: cmake --build build --config Release --target inflate7z-desktop inflate7z desktop-check --parallel 4
       - run: ctest --test-dir build -C Release --output-on-failure
       - run: python packaging/package.py build/Release deps dist
       - name: Install, launch, round trip and uninstall
@@ -29,7 +29,8 @@ jobs:
           $p = Start-Process $package -Wait -PassThru -ArgumentList "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /DIR=`"$dir`""
           if ($p.ExitCode -ne 0) {throw "Installer failed: $($p.ExitCode)"}
           $marker = Join-Path $env:RUNNER_TEMP "inflate7z-visible"
-          $p = Start-Process "$dir/Inflate7z.exe" -PassThru -ArgumentList "--verify-ui `"$marker`""
+          $sample = (Resolve-Path "examples/A-layer3.7z").Path
+          $p = Start-Process "$dir/Inflate7z.exe" -PassThru -ArgumentList "--verify-ui `"$marker`" `"$sample`""
           if (!$p.WaitForExit(60000) -or (Get-Content $marker) -ne "visible") {throw "GUI launch failed"}
           & build/Release/desktop-check.exe "$dir/engine/7z.exe" "$dir/inflate7z-cli.exe" "$env:RUNNER_TEMP/archive-jobs"
           if ($LASTEXITCODE -ne 0) {throw "Installed backend verification failed"}
@@ -51,7 +52,7 @@ jobs:
       - name: Install, launch, round trip and uninstall
         run: |
           dpkg -i dist/*.deb
-          xvfb-run -a timeout 60 inflate7z-desktop --verify-ui /tmp/inflate7z-visible
+          xvfb-run -a timeout 60 inflate7z-desktop --verify-ui /tmp/inflate7z-visible "$PWD/examples/A-layer3.7z"
           grep -qx visible /tmp/inflate7z-visible
           build/desktop-check /usr/lib/inflate7z/engine/7zz /usr/bin/inflate7z /tmp/archive-jobs
           dpkg -r inflate7z
@@ -66,7 +67,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: python3 packaging/fetch.py deps --wx
-      - run: cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release -DINFLATE7Z_DESKTOP=ON -DWX_SOURCE_DIR="$PWD/deps/wxWidgets-3.2.8" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 && cmake --build build --target Inflate7z inflate7z desktop-check --parallel 3 && ctest --test-dir build --output-on-failure
+      - run: cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release -DINFLATE7Z_DESKTOP=ON -DWX_SOURCE_DIR="$PWD/deps/wxWidgets-3.2.8" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 && cmake --build build --target inflate7z-desktop inflate7z desktop-check --parallel 3 && ctest --test-dir build --output-on-failure
       - run: python3 packaging/package.py build deps dist
       - name: Mount, install, launch and round trip
         run: |
@@ -76,7 +77,7 @@ jobs:
           hdiutil detach "$RUNNER_TEMP/mounted"
           app="$RUNNER_TEMP/Inflate7z.app/Contents"
           codesign --verify --deep --strict "$RUNNER_TEMP/Inflate7z.app"
-          "$app/MacOS/Inflate7z" --verify-ui "$RUNNER_TEMP/visible"
+          "$app/MacOS/Inflate7z" --verify-ui "$RUNNER_TEMP/visible" "$PWD/examples/A-layer3.7z"
           grep -qx visible "$RUNNER_TEMP/visible"
           build/desktop-check "$app/Helpers/7zz" "$app/Helpers/inflate7z" "$RUNNER_TEMP/archive-jobs"
       - uses: actions/upload-artifact@v4

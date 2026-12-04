@@ -5,7 +5,6 @@ import hashlib
 import shutil
 import subprocess
 import sys
-import tarfile
 
 WX_FILE = "wxWidgets-3.2.8.tar.bz2"
 WX_HASH = "c74784904109d7229e6894c85cfa068f1106a4a07c144afd78af41f373ee0fe6"
@@ -40,13 +39,11 @@ def main():
         seven = shutil.which("7z") or r"C:\Program Files\7-Zip\7z.exe"
         subprocess.run([seven, "x", "-y", "-o" + str(engine), str(archive)], check=True, stdout=subprocess.DEVNULL)
     else:
-        with tarfile.open(archive) as tar:
-            tar.extractall(engine, filter="data")
+        subprocess.run(["tar", "-xf", str(archive), "-C", str(engine)], check=True)
     if opts.wx:
         wx = download(root, WX_FILE, WX_HASH, "https://github.com/wxWidgets/wxWidgets/releases/download/v3.2.8/"+WX_FILE)
         if not (root / "wxWidgets-3.2.8/CMakeLists.txt").is_file():
-            with tarfile.open(wx) as tar:
-                tar.extractall(root,filter="data")
+            subprocess.run(["tar", "-xf", str(wx), "-C", str(root)], check=True)
 
 if __name__ == "__main__":
     main()
