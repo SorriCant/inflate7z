@@ -62,7 +62,7 @@ public:
     return true;
   }
 };
-class CreateDialog : public wxDialog {
+class NewArchiveDialog : public wxDialog {
   wxListBox *items;
   wxChoice *format, *setting;
   wxTextCtrl *name, *directory;
@@ -160,7 +160,7 @@ class CreateDialog : public wxDialog {
   }
 
 public:
-  explicit CreateDialog(wxWindow *parent, const std::vector<path> &initial)
+  explicit NewArchiveDialog(wxWindow *parent, const std::vector<path> &initial)
       : wxDialog(parent, wxID_ANY, wxS("新建压缩包"), wxDefaultPosition,
                  wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER) {
     auto root = new wxBoxSizer(wxVERTICAL);
@@ -385,7 +385,7 @@ class Frame : public wxFrame {
       open(pathOf(d.GetPath()));
   }
   void create(const std::vector<path> &inputs) {
-    CreateDialog d(this, inputs);
+    NewArchiveDialog d(this, inputs);
     if (d.ShowModal() != wxID_OK)
       return;
     auto src = d.files();
@@ -506,6 +506,8 @@ public:
       case IdUp:
         up();
         break;
+      default:
+        ev.Skip();
       }
     });
     listView->Bind(wxEVT_LIST_ITEM_SELECTED, [this](auto &) { enable(); });
@@ -564,7 +566,8 @@ public:
       auto marker = pathOf(argv[2]);
       auto sample = fs::absolute(pathOf(argv[3]));
       CallAfter([this, marker, sample] {
-        bool ok = frame->open(sample) && frame->IsShown() && frame->visibleCount() > 0;
+        bool ok = frame->open(sample) && frame->IsShown() &&
+                  frame->visibleCount() > 0;
         std::ofstream out(marker);
         out << (ok ? "visible" : "failed");
         out.close();

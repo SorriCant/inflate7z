@@ -67,6 +67,16 @@ int main(int argc, char **argv) {
       test(tools, out, job);
       std::cout << "reverse layer " << n << " passed\n";
     }
+    for (const auto &file : {"note.tar", "note.txt.gz", "note.rar"}) {
+      auto fixture = fs::absolute(fs::path("tests/desktop-fixtures") / file);
+      require(!list(tools, fixture, job).empty(), "fixture listing failed");
+      test(tools, fixture, job);
+      auto dest = root / (std::string("read-") + file);
+      extract(tools, fixture, {}, dest, job);
+      require(contents(dest / "note.txt") == "archive fixture\n",
+              "fixture extraction failed");
+      std::cout << file << " extraction passed\n";
+    }
     job.cancel = true;
     auto cancelled = root / "cancelled.zip";
     try {

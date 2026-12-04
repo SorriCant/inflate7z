@@ -44,7 +44,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Build prerequisites
-        run: apt-get update -qq && apt-get install -y -qq git cmake g++ make curl ca-certificates python3 libwxgtk3.2-dev xvfb xauth
+        run: apt-get update -qq && apt-get install -y -qq git cmake g++ make curl ca-certificates python3 libwxgtk3.2-dev xvfb xauth xz-utils
       - uses: actions/checkout@v4
       - run: python3 packaging/fetch.py deps
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DINFLATE7Z_DESKTOP=ON && cmake --build build --parallel 3 && ctest --test-dir build --output-on-failure
