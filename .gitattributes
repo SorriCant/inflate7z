@@ -1,0 +1,4 @@
+# Fixture hashes describe exact bytes, including LF in the original UTF-8 text.
+examples/*.txt -text
+*.7z binary
+tests/desktop-fixtures/* binary

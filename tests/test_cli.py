@@ -41,7 +41,11 @@ with tempfile.TemporaryDirectory() as tmp:
         estimate = run("estimate", source, str(layers))
         assert run("pack", source, str(layers), target) == estimate
         data = target.read_bytes()
-        assert data == (examples / target.name).read_bytes()
+        reference = (examples / target.name).read_bytes()
+        assert data == reference, (
+            target.name, source.stat().st_size, len(data), len(reference),
+            hashlib.sha256(data).hexdigest(), hashlib.sha256(reference).hexdigest()
+        )
         assert f"archive_bytes={len(data)}\n" in estimate
         check_archive(data, layers, source.read_bytes())
     for index, data in enumerate([b"", b"ab", b"abc", bytes(range(256)),
