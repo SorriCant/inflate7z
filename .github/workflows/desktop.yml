@@ -1,0 +1,83 @@
+name: Desktop packages
+on:
+  workflow_dispatch:
+  push:
+    branches: [desktop-v1.1]
+    paths: ['src/**', 'tests/**', 'packaging/**', 'CMakeLists.txt', '.github/workflows/desktop.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python packaging/fetch.py deps --wx
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DINFLATE7Z_DESKTOP=ON "-DWX_SOURCE_DIR=$PWD/deps/wxWidgets-3.2.8" -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+      - name: Build
+        run: cmake --build build --config Release --target Inflate7z inflate7z desktop-check --parallel 4
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: python packaging/package.py build/Release deps dist
+      - name: Install, launch, round trip and uninstall
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "installed Inflate7z"
+          $package = (Get-ChildItem dist/*.exe).FullName
+          $p = Start-Process $package -Wait -PassThru -ArgumentList "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /DIR=`"$dir`""
+          if ($p.ExitCode -ne 0) {throw "Installer failed: $($p.ExitCode)"}
+          $marker = Join-Path $env:RUNNER_TEMP "inflate7z-visible"
+          $p = Start-Process "$dir/Inflate7z.exe" -PassThru -ArgumentList "--verify-ui `"$marker`""
+          if (!$p.WaitForExit(60000) -or (Get-Content $marker) -ne "visible") {throw "GUI launch failed"}
+          & build/Release/desktop-check.exe "$dir/engine/7z.exe" "$dir/inflate7z-cli.exe" "$env:RUNNER_TEMP/archive-jobs"
+          if ($LASTEXITCODE -ne 0) {throw "Installed backend verification failed"}
+          $p = Start-Process "$dir/unins000.exe" -Wait -PassThru -ArgumentList "/VERYSILENT /NORESTART"
+          if ($p.ExitCode -ne 0 -or (Test-Path "$dir/Inflate7z.exe")) {throw "Uninstall failed"}
+      - uses: actions/upload-artifact@v4
+        with: {name: windows-x64-installer, path: dist/*.exe}
+  linux:
+    runs-on: ubuntu-24.04
+    container: debian:12
+    timeout-minutes: 25
+    steps:
+      - name: Build prerequisites
+        run: apt-get update -qq && apt-get install -y -qq git cmake g++ make curl ca-certificates python3 libwxgtk3.2-dev xvfb xauth
+      - uses: actions/checkout@v4
+      - run: python3 packaging/fetch.py deps
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DINFLATE7Z_DESKTOP=ON && cmake --build build --parallel 3 && ctest --test-dir build --output-on-failure
+      - run: python3 packaging/package.py build deps dist
+      - name: Install, launch, round trip and uninstall
+        run: |
+          dpkg -i dist/*.deb
+          xvfb-run -a timeout 60 inflate7z-desktop --verify-ui /tmp/inflate7z-visible
+          grep -qx visible /tmp/inflate7z-visible
+          build/desktop-check /usr/lib/inflate7z/engine/7zz /usr/bin/inflate7z /tmp/archive-jobs
+          dpkg -r inflate7z
+          test ! -f /usr/lib/inflate7z/Inflate7z
+      - uses: actions/upload-artifact@v4
+        with: {name: linux-amd64-installer, path: dist/*.deb}
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python3 packaging/fetch.py deps --wx
+      - run: cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release -DINFLATE7Z_DESKTOP=ON -DWX_SOURCE_DIR="$PWD/deps/wxWidgets-3.2.8" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 && cmake --build build --target Inflate7z inflate7z desktop-check --parallel 3 && ctest --test-dir build --output-on-failure
+      - run: python3 packaging/package.py build deps dist
+      - name: Mount, install, launch and round trip
+        run: |
+          mkdir "$RUNNER_TEMP/mounted"
+          hdiutil attach dist/*.dmg -readonly -nobrowse -mountpoint "$RUNNER_TEMP/mounted"
+          ditto "$RUNNER_TEMP/mounted/Inflate7z.app" "$RUNNER_TEMP/Inflate7z.app"
+          hdiutil detach "$RUNNER_TEMP/mounted"
+          app="$RUNNER_TEMP/Inflate7z.app/Contents"
+          codesign --verify --deep --strict "$RUNNER_TEMP/Inflate7z.app"
+          "$app/MacOS/Inflate7z" --verify-ui "$RUNNER_TEMP/visible"
+          grep -qx visible "$RUNNER_TEMP/visible"
+          build/desktop-check "$app/Helpers/7zz" "$app/Helpers/inflate7z" "$RUNNER_TEMP/archive-jobs"
+      - uses: actions/upload-artifact@v4
+        with: {name: macos-arm64-installer, path: dist/*.dmg}

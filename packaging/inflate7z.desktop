@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Inflate7z
+Comment=Create, browse and extract archives
+Exec=inflate7z-desktop %f
+Icon=inflate7z
+Terminal=false
+Categories=Utility;Archiving;
+MimeType=application/zip;application/x-7z-compressed;application/vnd.rar;application/x-rar;application/x-tar;application/gzip;application/x-compressed-tar;

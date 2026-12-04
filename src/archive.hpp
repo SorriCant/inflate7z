@@ -12,9 +12,13 @@
 #include <stdexcept>
 #include <string>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <io.h>
+#include <share.h>
+#else
 #include <unistd.h>
+#endif
 #include <vector>
-#include <zlib.h>
 
 namespace inflate7z {
 using Byte = uint8_t;
@@ -22,10 +26,16 @@ using Size = uint64_t;
 using Bytes = std::vector<Byte>;
 namespace fs = std::filesystem;
 
-inline Size checked(__uint128_t value) {
-  if (value > UINT64_MAX)
+inline Size checked_add(Size a, Size b) {
+  if (b > UINT64_MAX - a)
     throw std::overflow_error("size exceeds a 7z uint64 field");
-  return static_cast<Size>(value);
+  return a + b;
+}
+inline Size next_layer(Size n) {
+  const Size pairs = n / 2;
+  if (pairs > UINT64_MAX / 579)
+    throw std::overflow_error("size exceeds a 7z uint64 field");
+  return checked_add(pairs * 579, n % 2 ? 290 : 0);
 }
 inline unsigned parse_layers(const char *str) {
   unsigned n = 0;
@@ -50,8 +60,24 @@ inline void number(Bytes &dst, Size n) {
   dst.push_back(255);
   le(dst, n, 8);
 }
+inline uint32_t update_crc(uint32_t previous, const Byte *data, size_t length) {
+  static const auto table = [] {
+    std::array<uint32_t, 256> t{};
+    for (unsigned i = 0; i < t.size(); ++i) {
+      uint32_t v = i;
+      for (int bit = 0; bit < 8; ++bit)
+        v = (v >> 1) ^ ((v & 1) ? 0xEDB88320u : 0u);
+      t[i] = v;
+    }
+    return t;
+  }();
+  uint32_t v = ~previous;
+  for (size_t i = 0; i < length; ++i)
+    v = table[(v ^ data[i]) & 255] ^ (v >> 8);
+  return ~v;
+}
 inline uint32_t checksum(const Bytes &data) {
-  return static_cast<uint32_t>(crc32_z(0, data.data(), data.size()));
+  return update_crc(0, data.data(), data.size());
 }
 
 class Bits {
@@ -132,6 +158,42 @@ struct Blocks {
 };
 class Input {
   int fd;
+#ifdef _WIN32
+  struct _stat64 initial{};
+
+public:
+  Size size;
+  explicit Input(const fs::path &p) : fd(-1) {
+    if (_wsopen_s(&fd, p.c_str(), _O_RDONLY | _O_BINARY, _SH_DENYWR, 0) ||
+        fd < 0)
+      throw std::runtime_error("cannot open input");
+    if (_fstat64(fd, &initial) || (initial.st_mode & _S_IFMT) != _S_IFREG) {
+      _close(fd);
+      throw std::runtime_error("expected a regular file");
+    }
+    size = static_cast<Size>(initial.st_size);
+  }
+  Input(const Input &) = delete;
+  ~Input() { _close(fd); }
+  void read(Size offset, Byte *dst, size_t len) const {
+    if (_lseeki64(fd, offset, SEEK_SET) < 0)
+      throw std::runtime_error("seek failed");
+    while (len) {
+      int n =
+          _read(fd, dst, static_cast<unsigned>(std::min<size_t>(len, 1 << 20)));
+      if (n <= 0)
+        throw std::runtime_error("cannot read input");
+      dst += n;
+      len -= n;
+    }
+  }
+  void verify() const {
+    struct _stat64 now{};
+    if (_fstat64(fd, &now) || now.st_size != initial.st_size ||
+        now.st_mtime != initial.st_mtime)
+      throw std::runtime_error("input changed during encoding");
+  }
+#else
   struct stat initial{};
 
 public:
@@ -174,13 +236,14 @@ public:
         a.tv_nsec != b.tv_nsec)
       throw std::runtime_error("input changed during encoding");
   }
+#endif
   uint32_t crc() const {
     Bytes buffer(262144);
-    uLong value = 0;
+    uint32_t value = 0;
     for (Size pos = 0; pos < size;) {
       size_t n = static_cast<size_t>(std::min<Size>(buffer.size(), size - pos));
       read(pos, buffer.data(), n);
-      value = crc32_z(value, buffer.data(), n);
+      value = update_crc(value, buffer.data(), n);
       pos += n;
     }
     verify();
@@ -233,7 +296,7 @@ public:
     sizes.push_back(source.size);
     if (source.size) {
       for (unsigned i = 0; i < layers; ++i)
-        sizes.push_back(checked((__uint128_t(sizes.back()) * 579 + 1) / 2));
+        sizes.push_back(next_layer(sizes.back()));
     }
     Bytes &h = suffix;
     h.push_back(1); // kHeader
@@ -275,7 +338,7 @@ public:
     prefix = {0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, 0, 4};
     le(prefix, checksum(start), 4);
     prefix.insert(prefix.end(), start.begin(), start.end());
-    total = checked(__uint128_t(prefix.size()) + sizes.back() + h.size());
+    total = checked_add(checked_add(prefix.size(), sizes.back()), h.size());
   }
   void verify() const { source.verify(); }
   size_t read(Size pos, Byte *dst, size_t requested) const {
