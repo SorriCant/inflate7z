@@ -30,7 +30,22 @@ Inflate7z 是一款支持 Windows、macOS 和 Linux 的开源压缩工具。它�
 
 Inflate7z 用一个独立的 DEFLATE 块表示一个输入字节。块里包含一张哈夫曼码表、用这张表编码的字节，以及结束标记。解压器需要读这张表才能还原那个字节。按本项目的编码方式，每个块占 2,316 位，两个字节就会编码成 579 字节，所以**每增加一层，编码数据约变为上一层的 289.5 倍**。7z 包头记录了各层的顺序，解压软件会从最外层一路还原到原文。
 
-**理论上限是七层，当前完整解压实测达到五层。** 从 1 字节开始，第八层的编码数据约为 49.42 EB，超出 7z 的 64 位长度字段能表示的约 18.45 EB。输入越大，能容纳的层数越少；实际创建时还要看磁盘余量。[精确公式与推导](docs/technical.md)
+**理论上限是七层，当前完整解压实测达到五层。** 从 1 字节开始，第八层的编码数据约为 49.42 EB，超出 7z 的 64 位长度字段能表示的约 18.45 EB。输入越大，能容纳的层数越少；实际创建时还要看磁盘余量。
+
+<details>
+<summary>精确体积怎么算？7z 头部记录了什么？</summary>
+
+设非空原文件大小为 `S₀` 字节。每层只在整个 DEFLATE 流的末尾对齐到字节，最后再加上一次 7z 包头。
+
+```text
+Sₙ₊₁ = ceil(2316 × Sₙ / 8) = ceil(579 × Sₙ / 2)
+```
+
+从 1 字节开始，第四、五层的编码数据分别为 7,036,289,684 和 2,037,005,863,518 字节。第七层需要 170,721,970,672,909,460 字节，第八层需要 49,424,010,509,807,288,670 字节。
+
+每两个块固定占 579 字节，因此编码器可以从任意输出区间反推出所需的输入字节。7z 在同一个 Folder 中串联方法 ID 为 `04 01 08` 的 DEFLATE 编码器，记录各中间流的大小及原文 CRC32，并写入普通文件属性供 MacZip 识别。文件名、内容和层数相同时，输出可逐字节复现。7-Zip 25.01 的解析器另有每个 Folder 最多 64 个编码器的限制。[7z 大小字段](https://github.com/ip7z/7zip/blob/25.01/DOC/7zFormat.txt#L209-L218) · [7-Zip 解析器上限](https://github.com/ip7z/7zip/blob/25.01/CPP/7zip/Archive/7z/7zIn.cpp#L66-L67)
+
+</details>
 
 ## 测试样本
 
@@ -44,6 +59,30 @@ Inflate7z 用一个独立的 DEFLATE 块表示一个输入字节。块里包含�
 | [中文短信 · 两层](https://raw.githubusercontent.com/SorriCant/inflate7z/v1.1.0/examples/hello-layer2.7z) | 18,019,458 字节 | 解压后得到 215 字节的 [hello.txt](examples/hello.txt)。用文本编辑器打开，可核对中文、标点和换行。 |
 
 更高层数也用同一个字母 `A` 验证过：Mac 上生成并解开了 7.04 GB 的四层实体包；Linux 上按需生成了 2.037 TB 的五层虚拟包，7-Zip 读完整个归档后还原出了 `A`。[四层实测](results/macos-layer4.json) · [五层实测](results/linux-layer5.json) · [样本 SHA-256](examples/manifest.json)
+
+在 macOS 上可用 MacZip 打开多层样包。实测系统归档实用工具无法提取两层样包，系统 `bsdtar` 提示不支持这种过滤器组合。WinRAR 和 Bandizip 的实测使用了 CrossOver 中的 Windows x64 版本。[兼容性记录](results/README.md)
+
+## 编译与使用
+
+<details>
+<summary>编译命令行工具并验证样包</summary>
+
+命令行版使用 C++17 和 CMake，运行测试需要 Python 3。构建桌面版时开启 `-DINFLATE7Z_DESKTOP=ON`，并提供 wxWidgets 3.2。三平台的完整构建、打包及安装验证命令见[桌面构建工作流](.github/workflows/desktop.yml)。
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+
+build/inflate7z estimate examples/A.txt 3
+build/inflate7z pack examples/A.txt 3 my-sample.7z
+7zz x my-sample.7z -oextracted
+cmp examples/A.txt extracted/A.txt
+```
+
+`estimate` 根据原始文件长度、文件名和层数精确计算最终字节数。输出中的 `payload_bytes` 为最外层 DEFLATE 字节数，`archive_bytes` 还包括 7z 头部。`pack` 接受一个普通文件，保留其基本文件名。空文件使用 7z 的空文件条目。工具按块写入，在目标卷上完成后发布成品；目标路径须尚未被占用。按 Ctrl-C 取消，临时文件会随正常退出清理。macOS/Linux 命令行编码器的输出目录需要支持硬链接，例如 APFS 或 ext4。Windows 使用同卷移动发布输出。
+
+</details>
 
 ## 许可与致谢
 
