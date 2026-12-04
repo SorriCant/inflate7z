@@ -9,7 +9,7 @@ import tempfile
 
 repo = Path(__file__).resolve().parents[1]
 assets = repo / "packaging/assets"
-version = "1.1.0"
+version = "2.0.0"
 
 
 def copy(src, dest):
@@ -86,7 +86,7 @@ def package(build, deps, out, stage):
             f"Package: inflate7z\nVersion: {version}\nArchitecture: amd64\nSection: utils\nPriority: optional\n"
             "Maintainer: SorriCant <222342093+SorriCant@users.noreply.github.com>\n"
             "Depends: libc6 (>= 2.36), libstdc++6, zlib1g, libwxgtk3.2-1 | libwxgtk3.2-1t64\n"
-            "Description: Native archive manager with selectable reverse DEFLATE layers\n")
+            "Description: Native archive manager with target-size BZip2 and reverse DEFLATE layers\n")
         run("dpkg-deb","--root-owner-group","--build",stage,out/f"inflate7z_{version}_amd64.deb")
 
 

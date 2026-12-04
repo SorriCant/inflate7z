@@ -1,5 +1,5 @@
 #include "jobs.hpp"
-#include "../archive.hpp"
+#include "../target.hpp"
 #include <chrono>
 #include <fstream>
 #include <map>
@@ -356,7 +356,8 @@ void extract(const Tools &t, const fs::path &path, const Args &selected,
   publish(staging, dest);
 }
 void create(const Tools &t, const std::vector<fs::path> &inputs,
-            const fs::path &dest, Format format, int setting, Job &job) {
+            const fs::path &dest, Format format, int setting, Job &job,
+            const Args &reverseSpec) {
   if (inputs.empty() || fs::exists(dest))
     throw std::runtime_error("请选择输入文件和一个尚不存在的输出路径");
   Temp tmp(dest.parent_path());
@@ -364,15 +365,27 @@ void create(const Tools &t, const std::vector<fs::path> &inputs,
                                : format == Format::targz ? "output.gz"
                                                          : "output.7z");
   if (format == Format::reverse) {
-    if (inputs.size() != 1 || setting < 1 || setting > 7)
-      throw std::runtime_error("反向压缩需要一个普通文件及有效层数");
-    inflate7z::Archive plan(inputs.front(), setting, true);
+    if (inputs.size() != 1 ||
+        (reverseSpec.empty() && (setting < 1 || setting > 7)))
+      throw std::runtime_error("反向压缩需要一个普通文件及有效参数");
+    Args args{"pack", inputs.front().u8string()};
+    uint64_t total;
+    if (reverseSpec.empty()) {
+      total = inflate7z::Archive(inputs.front(), setting, true).total;
+      args.push_back(std::to_string(setting));
+    } else {
+      if (reverseSpec.size() != 2)
+        throw std::invalid_argument("invalid reverse options");
+      inflate7z::Input source(inputs.front());
+      total = inflate7z::target::make(inputs.front(), source.size,
+                                      reverseSpec[0], reverseSpec[1])
+                  .total;
+      args.insert(args.end(), reverseSpec.begin(), reverseSpec.end());
+    }
+    args.push_back(candidate.u8string());
     auto errors = tmp.path / "stderr";
-    int rc = launch(t.encoder,
-                    {"pack", inputs[0].u8string(), std::to_string(setting),
-                     candidate.u8string()},
-                    tmp.path, tmp.path / "stdout", errors, job, candidate,
-                    plan.total);
+    int rc = launch(t.encoder, args, tmp.path, tmp.path / "stdout", errors, job,
+                    candidate, total);
     if (rc)
       throw std::runtime_error(detail(errors));
   } else {

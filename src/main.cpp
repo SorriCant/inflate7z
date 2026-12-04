@@ -1,5 +1,6 @@
-#include "archive.hpp"
+#include "bzip_stream.hpp"
 #include <csignal>
+#include <memory>
 #include <random>
 #ifdef _WIN32
 #include <windows.h>
@@ -91,39 +92,84 @@ public:
 int run(int argc, char **argv) {
   if (argc == 2 && std::string(argv[1]) == "--help") {
     std::cout << "inflate7z estimate INPUT LAYERS\ninflate7z pack INPUT LAYERS "
-                 "OUTPUT.7z\n";
+                 "OUTPUT.7z\nInstead of LAYERS use --size 10MiB, --ratio 4000, "
+                 "or --layers 2000,4000.\n";
     return 0;
   }
-  bool estimate = argc == 4 && std::string(argv[1]) == "estimate";
-  if (!estimate && !(argc == 5 && std::string(argv[1]) == "pack")) {
-    std::cerr << "usage: inflate7z estimate INPUT LAYERS | pack INPUT LAYERS "
-                 "OUTPUT.7z\n";
+  bool estimate = argc >= 2 && std::string(argv[1]) == "estimate";
+  bool packing = argc >= 2 && std::string(argv[1]) == "pack";
+  bool custom = argc == (estimate ? 5 : 6);
+  if ((!estimate && !packing) || (!custom && argc != (estimate ? 4 : 5))) {
+    std::cerr
+        << "usage: inflate7z estimate INPUT SPEC | pack INPUT SPEC OUTPUT.7z\n"
+           "SPEC: LAYERS | --size SIZE | --ratio RATIO | --layers RATIO,...\n";
     return 2;
   }
   try {
     std::signal(SIGINT, stop);
     std::signal(SIGTERM, stop);
-    Archive archive(fs::u8path(argv[2]), parse_layers(argv[3]), estimate);
-    std::cout << "input_bytes=" << archive.sizes.front()
-              << "\npayload_bytes=" << archive.sizes.back()
-              << "\narchive_bytes=" << archive.total << std::endl;
+    const auto path = fs::u8path(argv[2]);
+    std::unique_ptr<Archive> legacy;
+    std::unique_ptr<Input> input;
+    target::Plan plan;
+    if (custom) {
+      input = std::make_unique<Input>(path);
+      plan = target::make(path, input->size, argv[3], argv[4]);
+      if (!plan.by_layer)
+        std::cout << "requested_bytes=" << plan.requested
+                  << "\ndifference_bytes="
+                  << (plan.total < plan.requested ? "-" : "")
+                  << target::distance(plan.total, plan.requested) << '\n';
+      for (size_t i = 1; i < plan.sizes.size(); ++i)
+        std::cout << "layer_" << i << "_bytes=" << plan.sizes[i] << '\n';
+    } else {
+      legacy = std::make_unique<Archive>(path, parse_layers(argv[3]), estimate);
+      plan.sizes = legacy->sizes;
+      plan.total = legacy->total;
+    }
+    std::cout << "input_bytes=" << plan.sizes.front()
+              << "\npayload_bytes=" << plan.sizes.back()
+              << "\narchive_bytes=" << plan.total << std::endl;
     if (estimate)
       return 0;
-    fs::path target = fs::absolute(fs::u8path(argv[4])),
+    fs::path target = fs::absolute(fs::u8path(argv[argc - 1])),
              dir = target.parent_path();
     if (fs::exists(target))
       throw std::runtime_error("output already exists");
-    if (archive.total > INT64_MAX || fs::space(dir).available < archive.total)
+    if (plan.total > INT64_MAX || fs::space(dir).available < plan.total)
       throw std::runtime_error(
           "output exceeds available disk space or platform file size");
     StagedFile out(dir);
     Bytes buf(1 << 20);
-    for (Size pos = 0; pos < archive.total;) {
-      size_t n = archive.read(pos, buf.data(), buf.size());
-      out.append(buf.data(), n);
-      pos += n;
+    if (custom) {
+      size_t used = 0;
+      Size written = 0;
+      bz::write(*input, path, plan, [&](const Byte *data, size_t n) {
+        written = checked_add(written, n);
+        while (n) {
+          size_t take = std::min(n, buf.size() - used);
+          std::memcpy(buf.data() + used, data, take);
+          used += take;
+          data += take;
+          n -= take;
+          if (used == buf.size()) {
+            out.append(buf.data(), used);
+            used = 0;
+          }
+        }
+      });
+      if (written != plan.total)
+        throw std::logic_error("archive size mismatch");
+      if (used)
+        out.append(buf.data(), used);
+    } else {
+      for (Size pos = 0; pos < plan.total;) {
+        size_t n = legacy->read(pos, buf.data(), buf.size());
+        out.append(buf.data(), n);
+        pos += n;
+      }
+      legacy->verify();
     }
-    archive.verify();
     out.commit(target);
     return 0;
   } catch (const std::exception &e) {

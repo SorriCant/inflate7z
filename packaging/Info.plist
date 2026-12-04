@@ -4,8 +4,8 @@
 <key>CFBundleIdentifier</key><string>io.github.sorricant.inflate7z</string>
 <key>CFBundleName</key><string>Inflate7z</string>
 <key>CFBundleExecutable</key><string>Inflate7z</string>
-<key>CFBundleVersion</key><string>110</string>
-<key>CFBundleShortVersionString</key><string>1.1.0</string>
+<key>CFBundleVersion</key><string>200</string>
+<key>CFBundleShortVersionString</key><string>2.0.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>inflate7z.icns</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>

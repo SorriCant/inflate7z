@@ -1,0 +1,296 @@
+[
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "150",
+    "archive_bytes": 150,
+    "layer_bytes": [
+      62
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "226",
+    "archive_bytes": 226,
+    "layer_bytes": [
+      137
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "237",
+    "archive_bytes": 237,
+    "layer_bytes": [
+      148
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "376",
+    "archive_bytes": 376,
+    "layer_bytes": [
+      287
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "777",
+    "archive_bytes": 777,
+    "layer_bytes": [
+      688
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "1000",
+    "archive_bytes": 1000,
+    "layer_bytes": [
+      911
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "1001",
+    "archive_bytes": 1001,
+    "layer_bytes": [
+      912
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "1002",
+    "archive_bytes": 1002,
+    "layer_bytes": [
+      913
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "1776",
+    "archive_bytes": 1776,
+    "layer_bytes": [
+      1687
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "2000",
+    "archive_bytes": 2000,
+    "layer_bytes": [
+      1911
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "3499",
+    "archive_bytes": 3499,
+    "layer_bytes": [
+      3410
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "4000",
+    "archive_bytes": 4000,
+    "layer_bytes": [
+      3911
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "5223",
+    "archive_bytes": 5223,
+    "layer_bytes": [
+      5134
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "5326",
+    "archive_bytes": 5326,
+    "layer_bytes": [
+      5237
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "10000",
+    "archive_bytes": 10000,
+    "layer_bytes": [
+      41,
+      9904
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "1.5 KiB",
+    "archive_bytes": 1536,
+    "layer_bytes": [
+      1447
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "1 MB",
+    "archive_bytes": 1000000,
+    "layer_bytes": [
+      192,
+      999902
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--ratio",
+    "value": "4000",
+    "archive_bytes": 4000,
+    "layer_bytes": [
+      3911
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--layers",
+    "value": "2000,4000",
+    "archive_bytes": 8000099,
+    "layer_bytes": [
+      2000,
+      8000000
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--layers",
+    "value": "30,30,30",
+    "archive_bytes": 37005,
+    "layer_bytes": [
+      41,
+      1230,
+      36900
+    ]
+  },
+  {
+    "input": "A.txt",
+    "input_bytes": 1,
+    "mode": "--size",
+    "value": "1",
+    "archive_bytes": 129,
+    "layer_bytes": [
+      41
+    ]
+  },
+  {
+    "input": "empty",
+    "input_bytes": 0,
+    "mode": "--size",
+    "value": "1000",
+    "archive_bytes": 66,
+    "layer_bytes": []
+  },
+  {
+    "input": "all.bin",
+    "input_bytes": 256,
+    "mode": "--ratio",
+    "value": "1000",
+    "archive_bytes": 256000,
+    "layer_bytes": [
+      255905
+    ]
+  },
+  {
+    "input": "all.bin",
+    "input_bytes": 256,
+    "mode": "--ratio",
+    "value": "2000",
+    "archive_bytes": 512000,
+    "layer_bytes": [
+      511905
+    ]
+  },
+  {
+    "input": "all.bin",
+    "input_bytes": 256,
+    "mode": "--ratio",
+    "value": "3499.5",
+    "archive_bytes": 895872,
+    "layer_bytes": [
+      895777
+    ]
+  },
+  {
+    "input": "all.bin",
+    "input_bytes": 256,
+    "mode": "--ratio",
+    "value": "4000",
+    "archive_bytes": 1024000,
+    "layer_bytes": [
+      1023905
+    ]
+  },
+  {
+    "input": "all.bin",
+    "input_bytes": 256,
+    "mode": "--ratio",
+    "value": "5223",
+    "archive_bytes": 1337088,
+    "layer_bytes": [
+      1336993
+    ]
+  },
+  {
+    "input": "all.bin",
+    "input_bytes": 256,
+    "mode": "--ratio",
+    "value": "10000",
+    "archive_bytes": 2560000,
+    "layer_bytes": [
+      6926,
+      2559896
+    ]
+  },
+  {
+    "input": "中文.txt",
+    "input_bytes": 15,
+    "mode": "--size",
+    "value": "64 KiB",
+    "archive_bytes": 65536,
+    "layer_bytes": [
+      65444
+    ]
+  }
+]

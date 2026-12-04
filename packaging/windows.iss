@@ -1,7 +1,7 @@
 [Setup]
 AppId={{4CDB6E2A-41BA-4C3E-8433-6FE86223E9B1}
 AppName=Inflate7z
-AppVersion=1.1.0
+AppVersion=2.0.0
 AppPublisher=SorriCant
 AppPublisherURL=https://github.com/SorriCant/inflate7z
 DefaultDirName={localappdata}\Programs\Inflate7z
@@ -10,7 +10,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutDir}
-OutputBaseFilename=Inflate7z-1.1.0-windows-x64-setup
+OutputBaseFilename=Inflate7z-2.0.0-windows-x64-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern

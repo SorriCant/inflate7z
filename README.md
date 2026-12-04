@@ -12,21 +12,29 @@ Inflate7z 是一款支持 Windows、macOS 和 Linux 的开源压缩工具。它�
 
 安装包本身也经过了一层反向压缩。下载对应平台的 `.7z`，用 7-Zip 或 MacZip 解压一次，即可得到安装程序。
 
-| 平台 | 下载 v1.1.0 | 解压后 |
-|---|---:|---|
-| Windows x64 | [1.26 GB](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-windows-x64-setup.exe.7z) | 运行 4.35 MB 的 EXE 安装程序 |
-| macOS 13+ · Apple Silicon | [1.06 GB](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-macOS-arm64.dmg.7z) | 打开 3.67 MB 的 DMG，将应用拖入「应用程序」 |
-| Debian 12 / Ubuntu 24.04 · amd64 | [340 MB](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/inflate7z_1.1.0_amd64.deb.7z) | 用软件包管理器安装 1.17 MB 的 DEB |
+| 平台 | 下载 v2.0.0 |
+|---|---|
+| Windows x64 | [EXE · .7z](https://github.com/SorriCant/inflate7z/releases/download/v2.0.0/Inflate7z-2.0.0-windows-x64-setup.exe.7z) |
+| macOS 13+ · Apple Silicon | [DMG · .7z](https://github.com/SorriCant/inflate7z/releases/download/v2.0.0/Inflate7z-2.0.0-macOS-arm64.dmg.7z) |
+| Debian 12 / Ubuntu 24.04 · amd64 | [DEB · .7z](https://github.com/SorriCant/inflate7z/releases/download/v2.0.0/inflate7z_2.0.0_amd64.deb.7z) |
 
 ![Inflate7z 在 macOS 上浏览 ZIP 压缩包](docs/archive-browser-macos.png)
 
 ## 制作第一个反向压缩包
 
 1. 点击「新建」，添加一个小文件。
-2. 在「格式」中选择「反向压缩 (.7z)」，调整层数。界面会显示预计体积、放大倍率和磁盘可用空间。
+2. 在「格式」中选择「反向压缩 (.7z)」，选择「最终倍率」「最终大小」「逐层倍率」或「经典 DEFLATE」。界面会显示预计体积、放大倍率和磁盘可用空间。
 3. 点击「创建」，再用解压软件打开生成的压缩包，对比还原出的文件和原文。
 
 ## 反向压缩原理与层数上限
+
+**BZip2 目标模式。** 可以指定完整归档的大小（如 `10 MB` 或 `1.5 MiB`）、最终倍率，或从内到外用逗号分隔的逐层倍率。前两种方式自动选层。切换到「逐层倍率」会带入刚才的方案，用 `@字节数` 锁定每层大小，也可以改填倍率。预览列出每层实际字节数、倍率和最终归档大小。最终倍率包含 7z 包头；逐层倍率以该层 BZip2 数据流的完整大小计算。
+
+每个输入字节对应一个非空 BZip2 数据块。编码器选择 2 至 6 张哈夫曼表并调整码长的排列顺序。独立解码测试覆盖了全部 256 种字节值与 27 至 5,223 B 的每个整数块长。若一层输入为 `n` 字节，加上流头尾后，该层可生成 `27n + 14` 至 `5223n + 14` 之间的每个整数字节数。7z 包头记录 BZip2 解码顺序；创建时各层在内存中串流，直接写出最终归档。
+
+完整归档还要计入文件名和可变长头部。界面会在创建前显示实际大小及其与目标的差额。从 1 字节起按最小块长编码，7z 长度字段最多能容纳 13 层 BZip2；实际写入还受磁盘和平台文件大小限制。空文件的成品大小固定，倍率无定义。[目标大小实测](results/targets-v2.json) · [逐块解码验证](tests/verify_widths.py)
+
+### 经典 DEFLATE 模式
 
 Inflate7z 用一个独立的 DEFLATE 块表示一个输入字节。块里包含一张哈夫曼码表、用这张表编码的字节，以及结束标记。解压器需要读这张表才能还原那个字节。按本项目的编码方式，每个块占 2,316 位，两个字节就会编码成 579 字节，所以**每增加一层，编码数据约变为上一层的 289.5 倍**。7z 包头记录了各层的顺序，解压软件会从最外层一路还原到原文。
 
@@ -45,6 +53,8 @@ Sₙ₊₁ = ceil(2316 × Sₙ / 8) = ceil(579 × Sₙ / 2)
 每两个块固定占 579 字节，因此编码器可以从任意输出区间反推出所需的输入字节。7z 在同一个 Folder 中串联方法 ID 为 `04 01 08` 的 DEFLATE 编码器，记录各中间流的大小及原文 CRC32，并写入普通文件属性供 MacZip 识别。文件名、内容和层数相同时，输出可逐字节复现。7-Zip 25.01 的解析器另有每个 Folder 最多 64 个编码器的限制。[7z 大小字段](https://github.com/ip7z/7zip/blob/25.01/DOC/7zFormat.txt#L209-L218) · [7-Zip 解析器上限](https://github.com/ip7z/7zip/blob/25.01/CPP/7zip/Archive/7z/7zIn.cpp#L66-L67)
 
 ## 测试样本
+
+这两个 BZip2 样本展示精确到字节的最终大小，以及自动选层的结果。 [1,001 B](examples/A-1001B.7z) · [10,000 B](examples/A-10000B.7z)
 
 前三个包使用同一份 [A.txt](examples/A.txt)，内容只有一个字母 `A`，方便直接比较层数对体积的影响。表中大小包含 7z 包头。
 
@@ -70,14 +80,20 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
 
+build/inflate7z estimate examples/A.txt --size 1.5MiB
+build/inflate7z pack examples/A.txt --size 10000 exact.7z
+build/inflate7z estimate examples/A.txt --ratio 4000
+build/inflate7z estimate examples/A.txt --layers 2000,4000
 build/inflate7z estimate examples/A.txt 3
 build/inflate7z pack examples/A.txt 3 my-sample.7z
 7zz x my-sample.7z -oextracted
 cmp examples/A.txt extracted/A.txt
 ```
 
-`estimate` 根据原始文件长度、文件名和层数精确计算最终字节数。输出中的 `payload_bytes` 为最外层 DEFLATE 字节数，`archive_bytes` 还包括 7z 头部。`pack` 接受一个普通文件，保留其基本文件名。空文件使用 7z 的空文件条目。工具按块写入，在目标卷上完成后发布成品；目标路径须尚未被占用。按 Ctrl-C 取消，临时文件会随正常退出清理。macOS/Linux 命令行编码器的输出目录需要支持硬链接，例如 APFS 或 ext4。Windows 使用同卷移动发布输出。
+`estimate` 根据原始文件长度、文件名和层数精确计算最终字节数。输出中的 `payload_bytes` 为最外层编码流大小，`archive_bytes` 还包括 7z 头部。`pack` 接受一个普通文件，保留其基本文件名。空文件使用 7z 的空文件条目。工具按块写入，在目标卷上完成后发布成品；目标路径须尚未被占用。按 Ctrl-C 取消，临时文件会随正常退出清理。macOS/Linux 命令行编码器的输出目录需要支持硬链接，例如 APFS 或 ext4。Windows 使用同卷移动发布输出。
 
 ## 许可与致谢
 
 项目采用 [Apache License 2.0](LICENSE)。反向压缩的灵感和单层 DEFLATE 编码设计来自 [Evihcra](https://github.com/Henglie/Evihcra/pull/3)。
+
+单字节 BZip2 块的码表设计参考了 [Hansen0223 的实现](https://github.com/Henglie/Evihcra/pull/6)。

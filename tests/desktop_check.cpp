@@ -67,6 +67,20 @@ int main(int argc, char **argv) {
       test(tools, out, job);
       std::cout << "reverse layer " << n << " passed\n";
     }
+    for (auto spec :
+         std::vector<std::vector<std::string>>{{"--size", "10000 B"},
+                                               {"--ratio", "4000"},
+                                               {"--layers", "48,32"}}) {
+      auto out = root / (spec[0] + ".7z");
+      create(tools, {input}, out, Format::reverse, 1, job, spec);
+      if (spec[0] != "--layers")
+        require(fs::file_size(out) == (spec[0] == "--size" ? 10000 : 4000),
+                "missed final target");
+      auto dest = root / (spec[0] + "-restored");
+      extract(tools, out, {}, dest, job);
+      require(contents(dest / input.filename()) == "A",
+              "BZip2 target round trip failed");
+    }
     for (const auto &file : {"note.tar", "note.txt.gz", "note.rar"}) {
       auto fixture = fs::absolute(fs::path("tests/desktop-fixtures") / file);
       require(!list(tools, fixture, job).empty(), "fixture listing failed");

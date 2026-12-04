@@ -12,11 +12,11 @@ For everyday use, Inflate7z can also create ZIP, 7z and tar.gz archives, open co
 
 The installers themselves have one layer of reverse compression. Download the `.7z` for your platform and extract it once with 7-Zip or MacZip to get the installer.
 
-| Platform | Download v1.1.0 | After extraction |
-|---|---:|---|
-| Windows x64 | [1.26 GB](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-windows-x64-setup.exe.7z) | Run the 4.35 MB EXE installer. |
-| macOS 13+ · Apple Silicon | [1.06 GB](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-macOS-arm64.dmg.7z) | Open the 3.67 MB DMG and drag the app into Applications. |
-| Debian 12 / Ubuntu 24.04 · amd64 | [340 MB](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/inflate7z_1.1.0_amd64.deb.7z) | Install the 1.17 MB DEB with your package manager. |
+| Platform | Download v2.0.0 |
+|---|---|
+| Windows x64 | [EXE · .7z](https://github.com/SorriCant/inflate7z/releases/download/v2.0.0/Inflate7z-2.0.0-windows-x64-setup.exe.7z) |
+| macOS 13+ · Apple Silicon | [DMG · .7z](https://github.com/SorriCant/inflate7z/releases/download/v2.0.0/Inflate7z-2.0.0-macOS-arm64.dmg.7z) |
+| Debian 12 / Ubuntu 24.04 · amd64 | [DEB · .7z](https://github.com/SorriCant/inflate7z/releases/download/v2.0.0/inflate7z_2.0.0_amd64.deb.7z) |
 
 ![Browsing a ZIP archive in Inflate7z on macOS](docs/archive-browser-macos.png)
 
@@ -25,10 +25,18 @@ The installers themselves have one layer of reverse compression. Download the `.
 The desktop interface uses Simplified Chinese.
 
 1. Click **新建** (New) and add a small file.
-2. Under **格式** (Format), choose **反向压缩 (.7z)** and select the number of layers. The dialog shows the predicted archive size, expansion ratio and available disk space.
+2. Under **格式** (Format), choose **反向压缩 (.7z)** and choose final ratio (最终倍率), final file size (最终大小), per-layer ratios (逐层倍率) or classic DEFLATE. The dialog shows the predicted archive size, expansion ratio and available disk space.
 3. Click **创建** (Create). Open the archive with your extractor and compare the restored file with the original.
 
 ## How it works and how many layers fit
+
+**BZip2 target mode.** Enter a complete archive size (for example `10 MB` or `1.5 MiB`), a final ratio, or a comma-separated list of ratios from the innermost layer out. The first two modes plan the layers automatically. Switching to per-layer mode copies the plan as exact stream sizes (`@bytes`), ready to edit. The preview shows each stream size, its effective ratio, and the final archive size. The final ratio includes the 7z header. A per-layer ratio applies to that BZip2 stream including its 14-byte framing.
+
+Each source byte becomes one nonempty BZip2 block. The encoder chooses 2–6 complete Huffman tables and varies the ordering of their code lengths. Every integral block size from 27 through 5,223 bytes has been decoded for all 256 input values. With `n` bytes going into a layer, every integer stream size from `27n + 14` through `5223n + 14` is available. One 7z Folder joins the BZip2 methods in decoding order. The writer streams the layers directly into the final archive.
+
+Archive headers, the stored filename and whole-byte rounding affect the reachable final sizes. The preview reports the planned size and difference before creation. The minimum block width permits up to 13 BZip2 layers from a one-byte input under the 7z size-field limit. Disk space and platform file-size limits also apply. Empty files have a fixed archive size and no ratio. [Measured target sizes](results/targets-v2.json) · [Exhaustive block test](tests/verify_widths.py)
+
+### Classic DEFLATE mode
 
 Inflate7z represents each input byte with a separate DEFLATE block. The block contains a Huffman table, the byte encoded with that table, and an end-of-block symbol. The extractor reads the table to recover the byte. With this encoding, a block takes 2,316 bits, so two input bytes become 579 bytes. **Each layer expands the encoded data by about 289.5 times.** The 7z header records the order of the layers so the extractor can work back from the outermost layer to the original file.
 
@@ -47,6 +55,8 @@ Starting from one byte, the payload is 7,036,289,684 bytes at layer four and 2,0
 Because two blocks occupy exactly 579 bytes, the encoder can map an output range back to the input bytes it needs. One 7z Folder chains DEFLATE coders with method ID `04 01 08`. Its header records the intermediate stream sizes and the original data’s CRC32. A regular-file attribute lets MacZip identify the extracted entry. A given basename, file contents and layer count produce a byte-identical archive. 7-Zip 25.01 also enforces a parser limit of 64 coders per Folder. [7z size fields](https://github.com/ip7z/7zip/blob/25.01/DOC/7zFormat.txt#L209-L218) · [7-Zip parser limit](https://github.com/ip7z/7zip/blob/25.01/CPP/7zip/Archive/7z/7zIn.cpp#L66-L67)
 
 ## Test archives
+
+Two BZip2 samples show one-byte targeting and automatic layering. [1,001 B](examples/A-1001B.7z) · [10,000 B](examples/A-10000B.7z)
 
 The first three samples all contain the same [A.txt](examples/A.txt), a single letter `A`. They let you compare the effect of each extra layer. The sizes below include the 7z headers.
 
@@ -72,16 +82,22 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
 
+build/inflate7z estimate examples/A.txt --size 1.5MiB
+build/inflate7z pack examples/A.txt --size 10000 exact.7z
+build/inflate7z estimate examples/A.txt --ratio 4000
+build/inflate7z estimate examples/A.txt --layers 2000,4000
 build/inflate7z estimate examples/A.txt 3
 build/inflate7z pack examples/A.txt 3 my-sample.7z
 7zz x my-sample.7z -oextracted
 cmp examples/A.txt extracted/A.txt
 ```
 
-`estimate` calculates the exact output size from the input length, filename and layer count. `payload_bytes` counts the outermost DEFLATE stream. `archive_bytes` includes the 7z headers.
+`estimate` calculates the exact output size from the input length, filename and layer count. `payload_bytes` counts the outermost encoded stream. `archive_bytes` includes the 7z headers.
 
 `pack` takes one regular file and stores its basename. An empty input produces an empty-file entry. The encoder writes in chunks to a temporary file on the destination volume and publishes the finished archive at a new path. Ctrl-C cancels the operation and cleans up the temporary file on exit. On macOS and Linux, the CLI destination filesystem must support hard links, as APFS and ext4 do. Windows publishes the completed file with a same-volume move.
 
 ## License and credits
 
 Inflate7z uses the [Apache License 2.0](LICENSE). [Evihcra](https://github.com/Henglie/Evihcra/pull/3) inspired the project and its single-layer DEFLATE design.
+
+[BZip2 coding design by Hansen0223](https://github.com/Henglie/Evihcra/pull/6).

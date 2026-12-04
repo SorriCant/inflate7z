@@ -1,4 +1,4 @@
-#include "../archive.hpp"
+#include "../target.hpp"
 #include "jobs.hpp"
 #include <chrono>
 #include <future>
@@ -65,7 +65,11 @@ public:
 class NewArchiveDialog : public wxDialog {
   wxListBox *items;
   wxChoice *format, *setting;
-  wxTextCtrl *name, *directory;
+  wxTextCtrl *name, *directory, *targetText;
+  wxStaticText *targetLabel;
+  int lastChoice = -1;
+  wxString saved[4] = {wxS("4000"), wxS("10 MiB"), wxS("2000,4000"), wxS("1")};
+  std::string manualPlan;
   wxStaticText *summary, *settingLabel;
   wxButton *submit;
   std::vector<path> sources;
@@ -88,9 +92,10 @@ class NewArchiveDialog : public wxDialog {
     if (mode != lastFormat) {
       setting->Clear();
       if (mode == 3) {
-        for (int n = 1; n <= 7; ++n)
-          setting->Append(wxString::Format("%d", n));
-        settingLabel->SetLabel(wxS("反向压缩层数"));
+        for (auto t : {wxS("最终倍率"), wxS("最终大小"), wxS("逐层倍率"),
+                       wxS("经典 DEFLATE")})
+          setting->Append(t);
+        settingLabel->SetLabel(wxS("设置方式"));
       } else {
         for (auto text : {wxS("快速"), wxS("标准"), wxS("最高")})
           setting->Append(text);
@@ -105,6 +110,29 @@ class NewArchiveDialog : public wxDialog {
       }
       lastFormat = mode;
     }
+    const int choice = mode == 3 ? setting->GetSelection() : -1;
+    if (choice != lastChoice) {
+      if (lastChoice >= 0)
+        saved[lastChoice] = targetText->GetValue();
+      if (choice >= 0) {
+        if (choice == 2 && (lastChoice == 0 || lastChoice == 1) &&
+            !manualPlan.empty())
+          saved[2] = ui(manualPlan);
+        targetText->ChangeValue(saved[choice]);
+        const wxString captions[] = {wxS("最终倍率"), wxS("最终大小"),
+                                     wxS("各层（逗号分隔）"),
+                                     wxS("层数（1–7）")};
+        targetLabel->SetLabel(captions[choice]);
+        targetText->SetHint(
+            choice == 1   ? wxS("例如 1048576 B、10 MB 或 1.5 MiB")
+            : choice == 2 ? wxS("例如 2000,4000；@ 字节数可锁定某一层")
+                          : wxString());
+      }
+      targetLabel->Show(choice >= 0);
+      targetText->Show(choice >= 0);
+      lastChoice = choice;
+    }
+    manualPlan.clear();
     if (!editedName) {
       wxString stem =
           sources.size() == 1 ? label(sources[0].filename()) : wxS("Archive");
@@ -133,17 +161,53 @@ class NewArchiveDialog : public wxDialog {
         if (sources.size() != 1 || !fs::is_regular_file(sources.front()))
           info = wxS("反向压缩每次接受一个普通文件。");
         else {
-          inflate7z::Archive plan(sources.front(), value(), true);
+          uint64_t total;
+          std::vector<uint64_t> sizes;
+          if (choice == 3) {
+            inflate7z::Archive plan(sources.front(), value(), true);
+            total = plan.total;
+            sizes = plan.sizes;
+          } else {
+            auto spec = reverseSpec();
+            auto plan = inflate7z::target::make(sources.front(),
+                                                fs::file_size(sources.front()),
+                                                spec[0], spec[1]);
+            sizes = plan.sizes;
+            total = plan.total;
+            if (!plan.by_layer) {
+              info = wxS("目标 ") + ui(std::to_string(plan.requested)) +
+                     wxS(" B   ·   ");
+              if (total == plan.requested)
+                info += wxS("精确命中");
+              else
+                info += wxS("差额 ") +
+                        ui((total < plan.requested ? "−" : "+") +
+                           std::to_string(inflate7z::target::distance(
+                               total, plan.requested))) +
+                        wxS(" B");
+              info += wxS("\n");
+            }
+            for (size_t i = 1; i < sizes.size(); ++i) {
+              if (i > 1) {
+                info += wxS(" → ");
+                manualPlan += ",";
+              }
+              info += ui(std::to_string(sizes[i])) +
+                      wxString::Format(wxS(" B (%.4g×)"),
+                                       double(sizes[i]) / sizes[i - 1]);
+              manualPlan += "@" + std::to_string(sizes[i]);
+            }
+            if (sizes.size() > 1)
+              info += wxS("\n");
+          }
           uint64_t free = fs::space(folder).available;
-          info =
-              wxS("预计归档  ") + bytes(plan.total) +
-              ui("  (" + std::to_string(plan.total) + " B)") +
-              (plan.sizes.front()
-                   ? wxString::Format(wxS("   ·   %.2f 倍"),
-                                      double(plan.total) / plan.sizes.front())
-                   : wxString()) +
-              wxS("\n可用空间  ") + bytes(free);
-          valid = plan.total <= free && plan.total <= INT64_MAX;
+          info +=
+              wxS("归档 ") + ui(std::to_string(total)) + wxS(" B") +
+              (sizes.front() ? wxString::Format(wxS("   ·   %.6g 倍"),
+                                                double(total) / sizes.front())
+                             : wxString()) +
+              wxS("   ·   可用空间 ") + bytes(free);
+          valid = total <= free && total <= INT64_MAX;
           if (!valid)
             info += wxS("   ·   空间不足，请减少层数或更换位置。");
         }
@@ -193,6 +257,10 @@ public:
     row(wxS("格式"), format);
     setting = new wxChoice(this, wxID_ANY);
     settingLabel = row(wxS("压缩级别"), setting);
+    targetText = new wxTextCtrl(this, wxID_ANY);
+    targetLabel = row(wxS("目标"), targetText);
+    targetText->Hide();
+    targetLabel->Hide();
     name = new wxTextCtrl(this, wxID_ANY);
     row(wxS("文件名"), name);
     auto drow = new wxBoxSizer(wxHORIZONTAL);
@@ -206,7 +274,7 @@ public:
     grid->Add(drow, 1, wxEXPAND);
     content->Add(grid, 0, wxEXPAND);
     summary = new wxStaticText(this, wxID_ANY, " ", wxDefaultPosition,
-                               FromDIP(wxSize(600, 45)), wxST_NO_AUTORESIZE);
+                               FromDIP(wxSize(600, 84)), wxST_NO_AUTORESIZE);
     content->Add(summary, 0, wxTOP | wxEXPAND, 10);
     root->Add(content, 1, wxALL | wxEXPAND, 16);
     auto buttons = CreateSeparatedButtonSizer(wxOK | wxCANCEL);
@@ -249,6 +317,7 @@ public:
         refresh();
       }
     });
+    targetText->Bind(wxEVT_TEXT, [this](auto &) { refresh(); });
     name->Bind(wxEVT_TEXT, [this](auto &) {
       editedName = true;
       refresh();
@@ -265,8 +334,20 @@ public:
   }
   int value() const {
     static const int levels[] = {1, 5, 9};
-    return method() == Format::reverse ? setting->GetSelection() + 1
-                                       : levels[setting->GetSelection()];
+    if (method() != Format::reverse)
+      return levels[setting->GetSelection()];
+    if (setting->GetSelection() != 3)
+      return 1;
+    unsigned n = inflate7z::parse_layers(utf8(targetText->GetValue()).c_str());
+    if (n > 7)
+      throw std::invalid_argument("层数必须在 1 至 7 之间");
+    return n;
+  }
+  std::vector<std::string> reverseSpec() const {
+    if (method() != Format::reverse || setting->GetSelection() == 3)
+      return {};
+    static const char *options[] = {"--ratio", "--size", "--layers"};
+    return {options[setting->GetSelection()], utf8(targetText->GetValue())};
   }
 };
 
@@ -392,8 +473,9 @@ class Frame : public wxFrame {
     auto out = d.output();
     auto format = d.method();
     int level = d.value();
+    auto spec = d.reverseSpec();
     if (perform(wxS("正在创建归档"), [&](auto &j) {
-          desk::create(tools, src, out, format, level, j);
+          desk::create(tools, src, out, format, level, j, spec);
         }))
       open(out);
   }

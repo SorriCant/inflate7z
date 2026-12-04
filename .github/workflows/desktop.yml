@@ -1,6 +1,11 @@
 name: Desktop packages
 on:
   workflow_dispatch:
+    inputs:
+      draft_tag:
+        description: Optional version tag to stage as a draft after all package checks
+        type: string
+        required: false
   push:
     branches: [desktop-v1.1]
     paths: ['src/**', 'tests/**', 'packaging/**', 'CMakeLists.txt', '.github/workflows/desktop.yml']
@@ -90,3 +95,30 @@ jobs:
         run: python3 packaging/reverse_delivery.py build/inflate7z deps/engine/7zz dist/*.dmg delivery
       - uses: actions/upload-artifact@v4
         with: {name: macos-arm64-reverse, path: delivery/*.dmg.7z}
+
+  draft-release:
+    if: github.event_name == 'workflow_dispatch' && inputs.draft_tag != ''
+    needs: [windows, linux, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: delivery
+          pattern: '*-reverse'
+          merge-multiple: true
+      - name: Stage verified installers
+        working-directory: delivery
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.draft_tag }}
+        run: |
+          set -eu
+          [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          shopt -s nullglob
+          installers=(*.dmg.7z *.deb.7z *.exe.7z)
+          [[ ${#installers[@]} -eq 3 ]]
+          for file in "${installers[@]}"; do [[ "$file" == *"${TAG#v}"* ]]; done
+          sha256sum "${installers[@]}" > SHA256SUMS.txt
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Inflate7z $TAG" --generate-notes "${installers[@]}" SHA256SUMS.txt

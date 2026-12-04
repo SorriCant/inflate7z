@@ -250,6 +250,50 @@ public:
     return static_cast<uint32_t>(value);
   }
 };
+inline void framing(const fs::path &path, const std::vector<Size> &sizes,
+                    Byte method, uint32_t crc, Bytes &prefix, Bytes &suffix) {
+  const auto layers = sizes.size() - 1;
+  Bytes &h = suffix;
+  h.push_back(1); // kHeader
+  if (sizes.front()) {
+    h.insert(h.end(), {4, 6, 0, 1, 9});
+    number(h, sizes.back()); // PackInfo
+    h.insert(h.end(), {0, 7, 11, 1, 0});
+    number(h, layers); // one folder
+    for (unsigned i = 0; i < layers; ++i)
+      h.insert(h.end(), {3, 4, method, Byte(method == 1 ? 8 : 2)});
+    for (unsigned i = 1; i < layers; ++i) {
+      number(h, i);
+      number(h, i - 1);
+    }
+    h.push_back(12);
+    for (unsigned i = layers; i > 0; --i)
+      number(h, sizes[i - 1]);
+    h.insert(h.end(), {10, 1});
+    le(h, crc, 4);
+    h.insert(h.end(), {0, 8, 0, 0});
+  }
+  h.insert(h.end(), {5, 1});
+  if (!sizes.front())
+    h.insert(h.end(), {14, 1, 128, 15, 1, 128}); // empty stream, regular file
+  Bytes name{0};
+  for (char16_t c : path.filename().u16string())
+    le(name, c, 2);
+  le(name, 0, 2);
+  h.push_back(17);
+  number(h, name.size());
+  h.insert(h.end(), name.begin(), name.end());
+  h.insert(h.end(), {21, 6, 1, 0});
+  le(h, 0x20, 4);
+  h.insert(h.end(), {0, 0});
+  Bytes start;
+  le(start, sizes.back(), 8);
+  le(start, h.size(), 8);
+  le(start, checksum(h), 4);
+  prefix = {0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, 0, 4};
+  le(prefix, checksum(start), 4);
+  prefix.insert(prefix.end(), start.begin(), start.end());
+}
 class Archive {
   Input source;
   Blocks blocks;
@@ -298,47 +342,9 @@ public:
       for (unsigned i = 0; i < layers; ++i)
         sizes.push_back(next_layer(sizes.back()));
     }
-    Bytes &h = suffix;
-    h.push_back(1); // kHeader
-    if (source.size) {
-      h.insert(h.end(), {4, 6, 0, 1, 9});
-      number(h, sizes.back()); // PackInfo
-      h.insert(h.end(), {0, 7, 11, 1, 0});
-      number(h, layers); // one folder
-      for (unsigned i = 0; i < layers; ++i)
-        h.insert(h.end(), {3, 4, 1, 8});
-      for (unsigned i = 1; i < layers; ++i) {
-        number(h, i);
-        number(h, i - 1);
-      }
-      h.push_back(12);
-      for (unsigned i = layers; i > 0; --i)
-        number(h, sizes[i - 1]);
-      h.insert(h.end(), {10, 1});
-      le(h, estimate ? 0 : source.crc(), 4);
-      h.insert(h.end(), {0, 8, 0, 0});
-    }
-    h.insert(h.end(), {5, 1});
-    if (!source.size)
-      h.insert(h.end(), {14, 1, 128, 15, 1, 128}); // empty stream, regular file
-    Bytes name{0};
-    for (char16_t c : path.filename().u16string())
-      le(name, c, 2);
-    le(name, 0, 2);
-    h.push_back(17);
-    number(h, name.size());
-    h.insert(h.end(), name.begin(), name.end());
-    h.insert(h.end(), {21, 6, 1, 0});
-    le(h, 0x20, 4);
-    h.insert(h.end(), {0, 0});
-    Bytes start;
-    le(start, sizes.back(), 8);
-    le(start, h.size(), 8);
-    le(start, checksum(h), 4);
-    prefix = {0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, 0, 4};
-    le(prefix, checksum(start), 4);
-    prefix.insert(prefix.end(), start.begin(), start.end());
-    total = checked_add(checked_add(prefix.size(), sizes.back()), h.size());
+    framing(path, sizes, 1, estimate ? 0 : source.crc(), prefix, suffix);
+    total =
+        checked_add(checked_add(prefix.size(), sizes.back()), suffix.size());
   }
   void verify() const { source.verify(); }
   size_t read(Size pos, Byte *dst, size_t requested) const {

@@ -21,7 +21,8 @@ struct Job {
 };
 std::vector<Entry> list(const Tools &, const fs::path &, Job &);
 void create(const Tools &, const std::vector<fs::path> &, const fs::path &,
-            Format, int setting, Job &);
+            Format, int setting, Job &,
+            const std::vector<std::string> &reverseSpec = {});
 void test(const Tools &, const fs::path &, Job &);
 void extract(const Tools &, const fs::path &,
              const std::vector<std::string> &selected,

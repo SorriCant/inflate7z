@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(inflate7z VERSION 1.1.0 LANGUAGES CXX)
+project(inflate7z VERSION 2.0.0 LANGUAGES CXX)
 
 add_executable(inflate7z src/main.cpp)
 target_compile_features(inflate7z PRIVATE cxx_std_17)
@@ -20,6 +20,7 @@ if(BUILD_TESTING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_test(NAME cli-roundtrip COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cli.py"
         "$<TARGET_FILE:inflate7z>" "${CMAKE_CURRENT_SOURCE_DIR}/examples")
+    add_test(NAME target-roundtrip COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_targets.py" "$<TARGET_FILE:inflate7z>")
 endif()
 
 option(INFLATE7Z_DESKTOP "Build the desktop archive manager" OFF)

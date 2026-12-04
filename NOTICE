@@ -5,3 +5,7 @@ in Henglie/Evihcra, especially contribution #3, and implements it in a
 seekable multi-coder 7z archive writer. Evihcra is licensed under Apache-2.0.
 https://github.com/Henglie/Evihcra/pull/3
 The 7z container and DEFLATE bitstream follow their published specifications.
+
+The single-byte BZip2 block and alternating complete code lengths build on
+Hansen0223's BZip2 contribution to Evihcra (Apache-2.0).
+https://github.com/Henglie/Evihcra/pull/6
