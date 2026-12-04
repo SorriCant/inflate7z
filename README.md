@@ -26,7 +26,24 @@ Inflate7z 是一款支持 Windows、macOS 和 Linux 的开源压缩工具。它�
 2. 在「格式」中选择「反向压缩 (.7z)」，调整层数。界面会显示预计体积、放大倍率和磁盘可用空间。
 3. 点击「创建」，再用解压软件打开生成的压缩包，对比还原出的文件和原文。
 
-当前编码方式理论上最多支持七层，已完成五层全量解压实测。可用层数取决于原文件大小和磁盘空间。[编码原理与命令行用法](docs/technical.md) · [实测记录](results/README.md)
+## 反向压缩原理与层数上限
+
+Inflate7z 用一个独立的 DEFLATE 块表示一个输入字节。块里包含一张哈夫曼码表、用这张表编码的字节，以及结束标记。解压器需要读这张表才能还原那个字节。按本项目的编码方式，每个块占 2,316 位，两个字节就会编码成 579 字节，所以**每增加一层，编码数据约变为上一层的 289.5 倍**。7z 包头记录了各层的顺序，解压软件会从最外层一路还原到原文。
+
+**理论上限是七层，当前完整解压实测达到五层。** 从 1 字节开始，第八层的编码数据约为 49.42 EB，超出 7z 的 64 位长度字段能表示的约 18.45 EB。输入越大，能容纳的层数越少；实际创建时还要看磁盘余量。[精确公式与推导](docs/technical.md)
+
+## 测试样本
+
+前三个包使用同一份 [A.txt](examples/A.txt)，内容只有一个字母 `A`，方便直接比较层数对体积的影响。表中大小包含 7z 包头。
+
+| 样包下载 | 归档大小 | 可以验证什么 |
+|---|---:|---|
+| [A.txt · 一层](https://raw.githubusercontent.com/SorriCant/inflate7z/v1.1.0/examples/A-layer1.7z) | 379 字节 | 最小示例。解压后查看文件大小，原文恰好是 1 字节。 |
+| [A.txt · 两层](https://raw.githubusercontent.com/SorriCant/inflate7z/v1.1.0/examples/A-layer2.7z) | 84,053 字节 | 适合快速试用。执行一次解压，就会直接得到 `A.txt`。 |
+| [A.txt · 三层](https://raw.githubusercontent.com/SorriCant/inflate7z/v1.1.0/examples/A-layer3.7z) | 24,305,081 字节 | 兼容性样本。7-Zip、WinRAR、Bandizip 和 MacZip 均已还原出相同的原文。 |
+| [中文短信 · 两层](https://raw.githubusercontent.com/SorriCant/inflate7z/v1.1.0/examples/hello-layer2.7z) | 18,019,458 字节 | 解压后得到 215 字节的 [hello.txt](examples/hello.txt)。用文本编辑器打开，可核对中文、标点和换行。 |
+
+更高层数也用同一个字母 `A` 验证过：Mac 上生成并解开了 7.04 GB 的四层实体包；Linux 上按需生成了 2.037 TB 的五层虚拟包，7-Zip 读完整个归档后还原出了 `A`。[四层实测](results/macos-layer4.json) · [五层实测](results/linux-layer5.json) · [样本 SHA-256](examples/manifest.json)
 
 ## 许可与致谢
 
