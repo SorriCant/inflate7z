@@ -1,0 +1,42 @@
+{
+  "version": "2.0.0",
+  "input": "A.txt",
+  "restored_bytes": 1,
+  "restored_sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+  "samples": [
+    {
+      "archive": "A-1001B.7z",
+      "bytes": 1001,
+      "layers": 1,
+      "sha256": "73de7063ba32857a315a35b875639b2528d85894bac5ef93eff485705335536a",
+      "verified_extractors": [
+        "7-Zip 25.01 for macOS, CLI",
+        "MacZip 2.4 built-in Vita7 framework, called directly",
+        "WinRAR 7.23 x64 under CrossOver",
+        "Bandizip 7.47.0.1 x64 under CrossOver"
+      ],
+      "macOS_bsdtar_3.5.3": "passed"
+    },
+    {
+      "archive": "A-10000B.7z",
+      "bytes": 10000,
+      "layers": 2,
+      "sha256": "7f167603192a944e04549d32a28a8b8d6f3c8bd45911170525a806b5906d6712",
+      "verified_extractors": [
+        "7-Zip 25.01 for macOS, CLI",
+        "MacZip 2.4 built-in Vita7 framework, called directly",
+        "WinRAR 7.23 x64 under CrossOver",
+        "Bandizip 7.47.0.1 x64 under CrossOver"
+      ],
+      "macOS_bsdtar_3.5.3": "unsupported filter chain"
+    }
+  ],
+  "block_widths": {
+    "first": 27,
+    "last": 5223,
+    "values_per_width": 256,
+    "decoded_blocks": 1330432,
+    "oracle": "Python bz2.BZ2Decompressor",
+    "result": "passed"
+  }
+}

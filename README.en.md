@@ -56,9 +56,11 @@ Because two blocks occupy exactly 579 bytes, the encoder can map an output range
 
 ## Test archives
 
-Two BZip2 samples show one-byte targeting and automatic layering. [1,001 B](examples/A-1001B.7z) · [10,000 B](examples/A-10000B.7z)
+Two BZip2 samples show one-byte targeting and automatic layering. [1,001 B](https://raw.githubusercontent.com/SorriCant/inflate7z/v2.0.0/examples/A-1001B.7z) · [10,000 B](https://raw.githubusercontent.com/SorriCant/inflate7z/v2.0.0/examples/A-10000B.7z)
 
-The first three samples all contain the same [A.txt](examples/A.txt), a single letter `A`. They let you compare the effect of each extra layer. The sizes below include the 7z headers.
+Both BZip2 samples extracted byte-for-byte with 7-Zip 25.01, MacZip 2.4’s bundled Vita7 engine, WinRAR 7.23 and Bandizip 7.47. The Windows applications ran under CrossOver. macOS bsdtar extracted the single-layer sample and reported an unsupported filter chain for the two-layer sample. [Verification results](results/compatibility-v2.json)
+
+The first three classic samples in the table below all contain the same [A.txt](examples/A.txt), a single letter `A`. They let you compare the effect of each extra layer. The sizes below include the 7z headers.
 
 | Sample download | Archive size | What to try |
 |---|---:|---|

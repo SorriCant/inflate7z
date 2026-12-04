@@ -54,9 +54,11 @@ Sₙ₊₁ = ceil(2316 × Sₙ / 8) = ceil(579 × Sₙ / 2)
 
 ## 测试样本
 
-这两个 BZip2 样本展示精确到字节的最终大小，以及自动选层的结果。 [1,001 B](examples/A-1001B.7z) · [10,000 B](examples/A-10000B.7z)
+这两个 BZip2 样本展示精确到字节的最终大小，以及自动选层的结果。 [1,001 B](https://raw.githubusercontent.com/SorriCant/inflate7z/v2.0.0/examples/A-1001B.7z) · [10,000 B](https://raw.githubusercontent.com/SorriCant/inflate7z/v2.0.0/examples/A-10000B.7z)
 
-前三个包使用同一份 [A.txt](examples/A.txt)，内容只有一个字母 `A`，方便直接比较层数对体积的影响。表中大小包含 7z 包头。
+两份 BZip2 样包均已用 7-Zip 25.01、MacZip 2.4 自带的 Vita7 解码库、WinRAR 7.23 和 Bandizip 7.47 逐字节还原。Windows 软件通过 CrossOver 运行。macOS 的 bsdtar 成功提取单层包，双层包提示不支持此编码链。 [验证结果](results/compatibility-v2.json)
+
+下表前三个经典模式样包使用同一份 [A.txt](examples/A.txt)，内容只有一个字母 `A`，方便直接比较层数对体积的影响。表中大小包含 7z 包头。
 
 | 样包下载 | 归档大小 | 可以验证什么 |
 |---|---:|---|
