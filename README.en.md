@@ -2,11 +2,15 @@
 
 [简体中文](README.md) · English
 
-Inflate7z is an open-source archive manager for Windows, macOS and Linux. Its specialty is **reverse compression**. It encodes a small file into a larger `.7z` archive, one layer at a time. A compatible extractor restores the original file in a single operation.
+**Inflate7z 2.0 lets you choose the final size of a reverse-compressed archive.** Set a target of `10000 B` for a one-byte file named `A.txt`. Inflate7z automatically selects two BZip2 layers and produces a `.7z` file exactly 10,000 bytes long. Extract it once with 7-Zip to recover the original `A.txt`. [Download the 10,000-byte sample](https://raw.githubusercontent.com/SorriCant/inflate7z/v2.0.0/examples/A-10000B.7z)
 
-A text file containing just the letter `A` takes up **1 byte**. After three layers of encoding, the archive is **24.3 MB**. Extract it with 7-Zip, WinRAR, Bandizip or MacZip and you get the same one-byte text file back. To try it with your own extractor, download the [two-layer sample (84 KB)](https://raw.githubusercontent.com/SorriCant/inflate7z/v1.1.0/examples/A-layer2.7z).
+**Three new ways to set a target in 2.0**
 
-For everyday use, Inflate7z can also create ZIP, 7z and tar.gz archives, open common formats including RAR, extract selected files and test archive integrity.
+- **Final size** accepts an exact byte count or a size such as `10 MB` or `1.5 MiB`. The target includes the 7z headers.
+- **Final ratio** sets how many times larger the archive should be than the input. Enter `4000`, for example, and Inflate7z chooses the number of layers and the ratio for each.
+- **Per-layer ratios** let you choose each layer’s ratio yourself or adjust the automatically generated plan.
+
+Before writing the archive, Inflate7z shows each layer’s size, the final archive size and any difference from the target in bytes. Inflate7z is an open-source archive manager for Windows, macOS and Linux. It also creates ZIP, 7z and tar.gz archives and supports extraction and integrity testing for common formats including RAR.
 
 ## Download and install
 
@@ -37,6 +41,8 @@ Each source byte becomes one nonempty BZip2 block. The encoder chooses 2–6 com
 Archive headers, the stored filename and whole-byte rounding affect the reachable final sizes. The preview reports the planned size and difference before creation. The minimum block width permits up to 13 BZip2 layers from a one-byte input under the 7z size-field limit. Disk space and platform file-size limits also apply. Empty files have a fixed archive size and no ratio. [Measured target sizes](results/targets-v2.json) · [Exhaustive block test](tests/verify_widths.py)
 
 ### Classic DEFLATE mode
+
+In classic mode, three layers turn the same one-byte `A.txt` into a 24,305,081-byte archive (about 24.3 MB). [Download the three-layer sample](https://raw.githubusercontent.com/SorriCant/inflate7z/v1.1.0/examples/A-layer3.7z)
 
 Inflate7z represents each input byte with a separate DEFLATE block. The block contains a Huffman table, the byte encoded with that table, and an end-of-block symbol. The extractor reads the table to recover the byte. With this encoding, a block takes 2,316 bits, so two input bytes become 579 bytes. **Each layer expands the encoded data by about 289.5 times.** The 7z header records the order of the layers so the extractor can work back from the outermost layer to the original file.
 
