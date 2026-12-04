@@ -6,17 +6,19 @@
 
 Inflate7z 可以浏览归档、提取选中项目、创建普通压缩包，或把单个文件反向编码成指定层数的 7z。桌面版随附 7-Zip 26.06 引擎，文件在本机处理。
 
-| 平台 | 安装包 | 使用方式 |
-|---|---|---|
-| macOS 13+，Apple Silicon | [下载 DMG](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-macOS-arm64.dmg) | 打开镜像，把 Inflate7z 拖到「应用程序」。应用采用本地签名，未经过 Apple 公证。 |
-| Windows x64 | [下载安装程序](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-windows-x64-setup.exe) | 运行安装程序，之后可在「已安装的应用」中卸载。该版采用每用户安装，未使用 Authenticode 签名。 |
-| Debian 12 / Ubuntu 24.04，amd64 | [下载 DEB](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/inflate7z_1.1.0_amd64.deb) | 运行 `sudo apt install ./inflate7z_1.1.0_amd64.deb`，从应用菜单启动。Linux 版使用系统 wxGTK 3.2。 |
+**先解压，再安装。** 桌面版的三个安装程序均由 Inflate7z 自己做了一层反向压缩。下载对应平台的 `.7z`，用已有的 7-Zip 或 MacZip 执行一次「全部解压」，即可得到安装程序。下表按十进制 GB / MB 标示大小。
+
+| 平台 | 下载反向压缩包 | 解压后 | 安装 |
+|---|---:|---:|---|
+| macOS 13+ · Apple Silicon | [1.06 GB · .7z](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-macOS-arm64.dmg.7z) | 3.67 MB · DMG | 打开 DMG 并拖入「应用程序」。本地签名，未做 Apple 公证。 |
+| Windows x64 | [1.26 GB · .7z](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-windows-x64-setup.exe.7z) | 4.35 MB · EXE | 运行每用户 EXE 安装程序。未使用 Authenticode 签名。 |
+| Debian 12 / Ubuntu 24.04 · amd64 | [340 MB · .7z](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/inflate7z_1.1.0_amd64.deb.7z) | 1.17 MB · DEB | 运行 `sudo apt install ./inflate7z_1.1.0_amd64.deb`。使用系统 wxGTK 3.2。 |
 
 - **普通压缩**：点「新建」，添加文件或文件夹，选择 ZIP、7z 或 tar.gz，再选择压缩级别及输出目录。
 - **反向压缩**：在同一对话框选择「反向压缩 (.7z)」，添加一个文件并选择 1～7 层。对话框显示精确归档字节数、倍率和磁盘可用空间。空间不足或层数超出格式上限时无法开始。
 - **解压和测试**：拖入归档或点「打开」。双击文件夹逐级浏览，再用「提取所选」「全部解压」或「测试」。提取时在所选位置新建文件夹。支持 ZIP、7z、RAR、TAR、gzip 和 tar.gz 的普通文件及目录。耗时操作可取消。
 
-[安装包验收记录](results/desktop-1.1.0.md)
+[安装包验收记录](results/desktop-1.1.0.md) · [反向发行校验](results/v1.1.0-reverse-delivery.json)
 
 ![macOS 上浏览 ZIP 文件](docs/archive-browser-macos.png)
 

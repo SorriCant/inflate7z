@@ -1,0 +1,37 @@
+{
+  "version": "1.1.0",
+  "verified_public_downloads": true,
+  "run": "https://github.com/SorriCant/inflate7z/actions/runs/47256860265",
+  "installers": [
+    {
+      "installer": "Inflate7z-1.1.0-macOS-arm64.dmg",
+      "installer_bytes": 3666990,
+      "installer_sha256": "297a8f99c2445056c7cddffd5cfdbda75ab84dd1701f371bac2cc499f1522ee9",
+      "archive": "Inflate7z-1.1.0-macOS-arm64.dmg.7z",
+      "archive_bytes": 1061593752,
+      "archive_sha256": "77d6d10508ab912656feb4ff35833fb7cc62c06a1d58ae09ac7a9710dd402daa",
+      "layers": 1,
+      "round_trip": "byte comparison passed"
+    },
+    {
+      "installer": "Inflate7z-1.1.0-windows-x64-setup.exe",
+      "installer_bytes": 4350880,
+      "installer_sha256": "9efeba63fdd2296864b5c410a00ecd36e704c4f5228a2bf0d450c0b774b72939",
+      "archive": "Inflate7z-1.1.0-windows-x64-setup.exe.7z",
+      "archive_bytes": 1259579919,
+      "archive_sha256": "64dfca2487245347874639ba86b914abefef7cc6a6cd5cc0f97a73734d7b2e35",
+      "layers": 1,
+      "round_trip": "byte comparison passed"
+    },
+    {
+      "installer": "inflate7z_1.1.0_amd64.deb",
+      "installer_bytes": 1174972,
+      "installer_sha256": "3fd0646e36e3dedbd49883a5b399091e62d36f7eaf11e3278ce3168965069d74",
+      "archive": "inflate7z_1.1.0_amd64.deb.7z",
+      "archive_bytes": 340154528,
+      "archive_sha256": "2143b16b7f5aed10b655d4bca6db52993a2f0579269f5d96517c7a82b465535b",
+      "layers": 1,
+      "round_trip": "byte comparison passed"
+    }
+  ]
+}

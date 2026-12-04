@@ -6,17 +6,19 @@
 
 Browse an archive, extract selected entries, create an ordinary archive, or choose how many reverse DEFLATE layers to apply to one file. The desktop app ships with a local 7-Zip 26.06 engine. The interface is in Simplified Chinese.
 
-| Platform | Installer | Installation |
-|---|---|---|
-| macOS 13+, Apple Silicon | [Download DMG](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-macOS-arm64.dmg) | Open the disk image and drag Inflate7z into Applications. This build is ad hoc signed and has not been notarized. |
-| Windows x64 | [Download installer](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-windows-x64-setup.exe) | Run the per-user installer. Uninstall through Installed apps. This build has no Authenticode signature. |
-| Debian 12 / Ubuntu 24.04, amd64 | [Download DEB](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/inflate7z_1.1.0_amd64.deb) | Run `sudo apt install ./inflate7z_1.1.0_amd64.deb` and launch from the applications menu. The app uses the system wxGTK 3.2 libraries. |
+**Extract once to install.** Each desktop installer is distributed inside a one-layer reverse archive made by Inflate7z. Download the `.7z` for your platform and extract it with 7-Zip or MacZip. Download and installer sizes below use decimal GB and MB.
+
+| Platform | Download the reverse archive | After extraction | Installation |
+|---|---:|---:|---|
+| macOS 13+ · Apple Silicon | [1.06 GB · .7z](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-macOS-arm64.dmg.7z) | 3.67 MB · DMG | Open the DMG and drag Inflate7z into Applications. Ad hoc signed, without Apple notarization. |
+| Windows x64 | [1.26 GB · .7z](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/Inflate7z-1.1.0-windows-x64-setup.exe.7z) | 4.35 MB · EXE | Run the per-user EXE installer. This build has no Authenticode signature. |
+| Debian 12 / Ubuntu 24.04 · amd64 | [340 MB · .7z](https://github.com/SorriCant/inflate7z/releases/download/v1.1.0/inflate7z_1.1.0_amd64.deb.7z) | 1.17 MB · DEB | Run `sudo apt install ./inflate7z_1.1.0_amd64.deb`. Uses the system wxGTK 3.2 libraries. |
 
 - **Create** (`新建`) accepts files and folders. Choose ZIP, 7z or tar.gz, set the compression level and select the output directory.
 - **Reverse compression** (`反向压缩 (.7z)`) takes one file and a layer count from 1 to 7. The dialog recalculates the exact archive size, ratio and available disk space when the input or layer count changes. The Create button is disabled if the result exceeds the format limit or available space.
 - **Open** (`打开`) or drop an archive to browse its directories. Extract selected entries (`提取所选`), extract everything (`全部解压`), or test integrity (`测试`). Extraction creates a new folder inside the selected directory. The app handles regular files and directories in ZIP, 7z, RAR, TAR, gzip and tar.gz archives. Long operations can be cancelled.
 
-[Installer verification](results/desktop-1.1.0.md)
+[Installer verification](results/desktop-1.1.0.md) · [Delivery checksums](results/v1.1.0-reverse-delivery.json)
 
 ![Browsing a ZIP archive on macOS](docs/archive-browser-macos.png)
 
